@@ -9,12 +9,16 @@
         max-width: var(--max-width-wide);
     }
 
-    #registrations_table {
-        width: 100% !important;
+#registration_table {
+    width: 100% !important;
+}
+
+    #registration_table .full-name {
+        min-width: 24ch;
     }
 
 @media (min-width: 768px) {
-    #registrations_table {
+    #registration_table {
         min-width: 760px;
     }
 }
@@ -25,9 +29,9 @@
         padding-right: 0;
     }
 
-    .registration-index-page .panel-body {
-        padding: 10px;
-    }
+        .registration-index-page .panel-body {
+            padding: 10px;
+        }
 
     .filter-selection-container {
         display: block;
@@ -41,18 +45,18 @@
         margin-bottom: 8px;
     }
 
-    .filter-selection:last-child {
-        margin-bottom: 0;
-    }
+        .filter-selection:last-child {
+            margin-bottom: 0;
+        }
 
-    .filter-selection > label {
-        display: block;
-        margin-bottom: 4px;
-    }
+        .filter-selection > label {
+            display: block;
+            margin-bottom: 4px;
+        }
 
-    .filter-selection > select {
-        width: 100% !important;
-    }
+        .filter-selection > select {
+            width: 100% !important;
+        }
 
     .table-responsive {
         width: 100%;

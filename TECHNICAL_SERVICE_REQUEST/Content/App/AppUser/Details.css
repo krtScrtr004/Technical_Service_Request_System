@@ -39,7 +39,7 @@
 
 .profile-avatar {
     width: 75px;
-    height: 75px;
+    aspect-ratio: 1/1;
     border-radius: 50%;
     background: var(--info);
     color: #ffffff;
@@ -228,7 +228,7 @@
 
 @media (max-width: 600px) {
     .content-panel {
-        width: 95%;
+        width: 100%;
     }
 
         .content-panel .panel-heading,

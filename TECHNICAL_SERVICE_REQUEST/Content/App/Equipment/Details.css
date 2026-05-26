@@ -142,7 +142,7 @@
 
 @media (max-width: 600px) {
     .content-panel {
-        width: 95%;
+        width: 100%;
     }
 
         .content-panel .panel-heading,

@@ -9,9 +9,9 @@
         max-width: var(--max-width-wide);
     }
 
-        .equipment-index-page > .panel > .panel-body > .flex-row.flex-space-between:first-child {
-            border-bottom: 1px solid var(--default);
-        }
+.equipment-index-page > .panel > .panel-body > .flex-row.flex-space-between:first-child {
+    border-bottom: 1px solid var(--default);
+}
 
 #equipment_table {
     width: 100% !important;
@@ -54,11 +54,20 @@
             padding: 10px;
         }
 
-    .filter-selection-container {
-        display: block;
-        padding: 0;
-        margin-bottom: 10px;
+    .filter-button-container {
+        flex-direction: column;
+        gap: 8px;
     }
+
+        .filter-button-container #create_equipment_entry_button {
+            width: 100%;
+        }
+
+        .filter-selection-container {
+            display: block;
+            padding: 0;
+            margin-bottom: 10px;
+        }
 
     .filter-selection {
         display: block;

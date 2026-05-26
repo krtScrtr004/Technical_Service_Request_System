@@ -1,5 +1,6 @@
 ﻿.tsr-form-page-container {
     width: 50%;
+    min-width: 800px;
     padding: 2rem var(--space);
     padding-bottom: 0;
     box-shadow: var(--box-shadow);
@@ -16,82 +17,13 @@
         cursor: default;
     }
 
-    .print-button-container {
-        padding: var(--space) 0;
-    }
+.print-button-container {
+    padding: var(--space) 0;
+}
 
     .print-button-container > div {
         gap: var(--space);
     }
-
-
-@media (max-width: 991px) {
-    .tsr-form-page-container {
-        width: 100%;
-    }
-}
-
-@media (max-width: 767px) {
-    .tsr-form-page-container {
-        width: 100%;
-        padding-left: 0;
-        padding-right: 0;
-    }
-
-    .tsr-form {
-        gap: 10px;
-        min-width: auto;
-        overflow-x: visible;
-    }
-
-    .tsr-form-client-info > .tsr-form {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        align-items: flex-start;
-    }
-
-    .tsr-form-ict-section td > .flex-row.flex-space-between {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        align-items: flex-start;
-    }
-
-    .print-button-container {
-        float: none;
-        width: 100%;
-    }
-
-        .print-button-container > div {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-            gap: 8px;
-        }
-
-    .tsr-form table * {
-        font-size: 0.9rem !important;
-    }
-
-    .tsr-form .tsr-form-table > tbody > tr > th,
-    .tsr-form .tsr-form-table > tbody > tr > td {
-        padding: 2px 3px !important;
-    }
-
-    .tsr-form-heading .heading-text {
-        font-size: 1.2rem;
-    }
-
-    .tsr-form-client-info-table td.row-label {
-        width: 12ch;
-    }
-
-    .tsr-form-client-info-table .name-row {
-        grid-template-columns: 1fr 1fr;
-        column-gap: 4px;
-    }
-}
 
 .tsr-form table {
     border-collapse: collapse !important;
@@ -138,13 +70,12 @@
     padding: 3px 5px !important;
 }
 
-
 .tsr-form-heading > tbody > tr:nth-child(2) > td:last-child,
 .tsr-form-heading > tbody > tr:nth-child(3) > td:last-child {
     padding: 0 !important;
 }
 
-.tsr-form-heading .logo {
+.tsr-form-heading .logo img {
     width: 90px;
     vertical-align: middle;
 }
@@ -248,42 +179,251 @@
     height: 10ch;
 }
 
-@media (max-width: 479px) {
-    .tsr-form table {
-        display: block;
-        border: none !important;
+@media (max-width: 991px) {
+    .tsr-form-page-container {
+        width: 100%;
+        min-width: unset !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .tsr-form-page-container {
+        width: 100%;
     }
 
-        .tsr-form table th,
-        .tsr-form table td {
-            border: none !important;
+    .tsr-form {
+        gap: 8px;
+        min-width: auto;
+        overflow-x: visible;
+        padding: 10px;
+    }
+
+    .tsr-form-client-info {
+        gap: 0.75rem;
+    }
+
+        .tsr-form-client-info > .tsr-form {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-items: flex-start;
         }
 
-        .tsr-form table thead {
+    .tsr-form-ict-section td > .flex-row.flex-space-between {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-start;
+    }
+
+    .print-button-container {
+        float: none;
+        width: 100%;
+    }
+
+        .print-button-container > div {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+    .tsr-form table * {
+        font-size: 1rem !important;
+    }
+
+    .tsr-form .tsr-form-table > tbody > tr > th,
+    .tsr-form .tsr-form-table > tbody > tr > td {
+        padding: 5px 6px !important;
+    }
+
+    .tsr-form-heading {
+        margin-bottom: 6px;
+    }
+
+        .tsr-form-heading > tbody > tr:first-child {
             display: none;
         }
 
-        .tsr-form table tbody {
-            display: block;
+        .tsr-form-heading .heading-text {
+            font-size: 1.1rem;
         }
 
-        .tsr-form table tr {
-            display: block;
-            margin-bottom: 1rem;
-            padding: 0.5rem;
-            border: 1px solid #000000;
+        .tsr-form-heading .nested-table,
+        .tsr-form-heading .nested-table th,
+        .tsr-form-heading .nested-table td {
+            font-size: 0.95rem;
+            padding: 4px;
         }
 
-        .tsr-form table td {
-            display: block;
-            width: 100%;
-            text-align: left;
-            padding: 0.25rem 0 !important;
+    .tsr-form-meta-info * {
+        font-size: 1rem;
+    }
+
+    .tsr-form-client-info-table {
+        margin-bottom: 4px;
+    }
+
+        .tsr-form-client-info-table td.row-label {
+            width: 11ch;
+            font-size: 1rem;
         }
+
+        .tsr-form-client-info-table .name-row {
+            grid-template-columns: 1fr 1fr;
+            column-gap: 3px;
+        }
+
+        .tsr-form-client-info-table .name-row-content > div {
+            padding: 3px;
+            font-size: 0.95rem;
+        }
+
+    .tsr-form-technical-checkbox-form {
+        gap: 3px;
+    }
+
+    .tsr-form-signatures-body {
+        height: 10ch;
+    }
+
+        .tsr-form-signatures-body > div > p {
+            width: 38ch;
+            font-size: 0.95rem;
+        }
+
+    .trs-form-ict-section-action-taken {
+        height: 16ch;
+    }
+
+    .tsr-form-ict-section-personel {
+        height: 8ch;
+    }
+}
+
+@media (max-width: 498px) {
+    .tsr-form-page-container {
+        padding: 5px;
+    }
+
+    .tsr-form {
+        gap: 6px;
+    }
+
+        .tsr-form table * {
+            font-size: 0.9rem !important;
+        }
+
+        .tsr-form .tsr-form-table > tbody > tr > th,
+        .tsr-form .tsr-form-table > tbody > tr > td {
+            padding: 4px 5px !important;
+        }
+
+    .tsr-form-heading > tbody > tr:first-child {
+        display: none;
+    }
+
+    .tsr-form-heading .heading-text {
+        font-size: 1rem;
+    }
+
+    .tsr-form-heading .nested-table,
+    .tsr-form-heading .nested-table th,
+    .tsr-form-heading .nested-table td {
+        font-size: 0.85rem;
+    }
+
+    .tsr-form-meta-info * {
+        font-size: 0.95rem;
+    }
+
+    .tsr-form-client-info-table td.row-label {
+        width: 10ch;
+        font-size: 0.95rem;
+    }
 
     .tsr-form-client-info-table .name-row {
         grid-template-columns: 1fr;
         column-gap: 0;
+    }
+
+    .tsr-form-client-info-table .name-row-content > div {
+        padding: 2px;
+        font-size: 0.9rem;
+    }
+
+    .tsr-form-signatures-body {
+        height: 8ch;
+    }
+
+        .tsr-form-signatures-body > div > p {
+            width: 30ch;
+            font-size: 0.9rem;
+        }
+
+    .trs-form-ict-section-action-taken {
+        height: 14ch;
+    }
+
+    .tsr-form-ict-section-personel {
+        height: 7ch;
+    }
+
+    .tsr-form-technical-services tbody {
+        display: flex;
+        flex-direction: column;
+    }
+
+        .tsr-form-technical-services tbody tr {
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+        }
+
+            .tsr-form-technical-services tbody tr th {
+                border: none !important;
+            }
+
+            .tsr-form-technical-services tbody tr td {
+                display: block;
+                width: 100% !important;
+                border-top: none !important;
+                border-left: none !important;
+                border-right: none !important;
+                border-bottom: 1px solid #000000 !important;
+                margin: 0 !important;
+                padding: 3px 5px !important;
+            }
+
+            .tsr-form-technical-services tbody tr #first-cell {
+                border-top: 1px solid #000000 !important;
+            }
+
+            .tsr-form-technical-services tbody tr #last-cell {
+                border-bottom: none !important;
+            }
+
+            .tsr-form-technical-services tbody tr:first-child td {
+                border-top: 1px solid #000000 !important;
+            }
+
+            .tsr-form-technical-services tbody tr:not(:first-child) td:first-child {
+                border-top: none !important;
+            }
+
+            .tsr-form-technical-services tbody tr:first-child {
+                flex-direction: row;
+            }
+
+                .tsr-form-technical-services tbody tr:first-child td {
+                    display: table-cell;
+                    width: auto !important;
+                    border: 1px solid #000000 !important;
+                }
+
+    .print-button-container {
+        padding: 0;
+        padding-top: 5px;
     }
 }
 
@@ -335,11 +475,15 @@
             font-size: 11pt !important;
         }
 
+        .tsr-form .tsr-form-heading > tbody > tr:first-child {
+            display: table-row;
+        }
+
         .tsr-form .tsr-form-meta-info * {
             font-size: 9pt !important;
         }
 
-        .tsr-form .nested-table *{
+        .tsr-form .nested-table * {
             font-size: 9pt !important;
         }
 

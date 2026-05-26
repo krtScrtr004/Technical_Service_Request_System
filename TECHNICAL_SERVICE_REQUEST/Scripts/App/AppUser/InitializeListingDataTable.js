@@ -41,6 +41,7 @@
             {
                 data: null,
                 name: "LastName",
+                className: "all full-name",
                 render: function (data, type, row) {
                     return row.LastName + ", " + row.FirstName + " " + (row.MiddleName ? row.MiddleName : "") + (row.ExtensionName ? row.ExtensionName : "");
                 },
@@ -62,7 +63,7 @@
 
                     let htmlClass = "label-default";
                     if (userPrivilegeName === "ADMINISTRATOR" || userPrivilegeName === "ADMIN") {
-                        htmlClass = 'label-success'
+                        htmlClass = 'label-su KURT OMANE	kurt@gmail.com	ADMccess'
                     } else if (userPrivilegeName === "IT") {
                         htmlClass = 'label-warning'
                     }
@@ -80,9 +81,10 @@
             }
         ],
         columnDefs: [
-            { responsivePriority: 1, targets: 1 },
-            { responsivePriority: 2, targets: 4 },
-            { responsivePriority: 100, targets: [2, 3, 5] }
+            { responsivePriority: 1, targets: [1] }, 
+            { responsivePriority: 2, targets: [4] }, 
+            { responsivePriority: 3, targets: [2] }, 
+            { responsivePriority: 4, targets: [3] }  
         ],
         order: [[1, 'asc']], // Sort by last name asc
         pageLength: 10,

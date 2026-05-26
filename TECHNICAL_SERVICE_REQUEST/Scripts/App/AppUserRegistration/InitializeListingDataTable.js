@@ -42,6 +42,7 @@
             {
                 data: null,
                 name: "LastName",
+                className: "all full-name",
                 render: function (data, type, row) {
                     return row.LastName + ", " + row.FirstName + " " + (row.MiddleName ? row.MiddleName : "");
                 }

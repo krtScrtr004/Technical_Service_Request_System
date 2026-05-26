@@ -24,6 +24,11 @@
         @Html.Action("Header", "Layout");
     }
 
+    <div id="overlay">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
     <main>
         @RenderBody()
     </main>
@@ -56,6 +61,8 @@
         </script>
         <script src="~/Scripts/App/Notification/LiveReloadNotificationBadge.js" defer></script>
     }
+
+    <script src="~/Scripts/App/ToggleLoadingCue.js" defer></script>
 
     @RenderSection("Scripts", required: false)
 </body>
