@@ -9,9 +9,11 @@
 		<section name="entityFramework" type="System.Data.Entity.Internal.ConfigFile.EntityFrameworkSection, EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" requirePermission="false" />
 	</configSections>
 	<connectionStrings>
-		<!-- Add Connection String -->
-		<add name="" />
+		<add name="DefaultConnection"
+			 connectionString="Data Source=db53567.public.databaseasp.net;Initial Catalog=db53567;User ID=db53567;Password=a#7YTn?5o!9H;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
+			 providerName="System.Data.SqlClient" />
 	</connectionStrings>
+	
 	<!-- Add secrets.config-->
 	<appSettings file="secrets.config">
 		<add key="webpages:Version" value="3.0.0.0" />
@@ -19,6 +21,7 @@
 		<add key="ClientValidationEnabled" value="true" />
 		<add key="UnobtrusiveJavaScriptEnabled" value="true" />
 	</appSettings>
+	
 	<system.web>
 		<globalization culture="en-PH" uiCulture="en" />
 		<authentication mode="None" />
@@ -28,6 +31,15 @@
 			<error statusCode="403" redirect="~/Error/Unauthorized" />
 			<error statusCode="404" redirect="~/Error/NotFound" />
 		</customErrors>
+
+		<!-- Add machine key for encryption and validation -->
+		<machineKey
+			validationKey="[REPLACE_WITH_SECURE_KEY]"
+			decryptionKey="[REPLACE_WITH_SECURE_KEY]"
+			validation="SHA1"
+			decryption="AES" />
+		
+		<!-- Or <machineKey configSource="secrets.config" /> -->
 	</system.web>
 	<system.webServer>
 		<modules>

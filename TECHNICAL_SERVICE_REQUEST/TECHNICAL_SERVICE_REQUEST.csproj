@@ -3051,6 +3051,7 @@
     <Content Include="Scripts\App\AppUser\DenyRegistration.js" />
     <Content Include="Scripts\App\AppUser\InitializeListingDataTable.js" />
     <Content Include="Scripts\App\Request\CancelRequest.js" />
+    <Content Include="Scripts\App\Request\PrintForm.js" />
     <Content Include="Scripts\App\Request\InitializeDateTimePicker.js" />
     <Content Include="Scripts\App\Request\InitializeListingDataTable.js" />
     <Content Include="Scripts\App\Request\LiveReloadDetailsActionHistory.js" />
@@ -3347,8 +3348,10 @@
     <Content Include="Content\bootstrap-theme.min.css.map" />
     <Content Include="Content\bootstrap-theme.css.map" />
     <None Include="packages.config" />
+    <None Include="Properties\PublishProfiles\site70878-WebDeploy.pubxml" />
     <None Include="Scripts\jquery-3.3.1.intellisense.js" />
     <None Include="Scripts\jquery-3.3.1-vsdoc.js" />
+    <Content Include="Scripts\App\ToggleLoadingCue.js" />
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\DataTables\autoFill.bootstrap.js" />
@@ -3439,13 +3442,6 @@
     <Content Include="Scripts\jquery.validate.unobtrusive.js" />
     <Content Include="Scripts\jquery.validate.unobtrusive.min.js" />
     <Content Include="Scripts\modernizr-2.8.3.js" />
-    <Content Include="Web.config" />
-    <Content Include="Web.Debug.config">
-      <DependentUpon>Web.config</DependentUpon>
-    </Content>
-    <Content Include="Web.Release.config">
-      <DependentUpon>Web.config</DependentUpon>
-    </Content>
     <Content Include="Views\Web.config" />
     <Content Include="Views\_ViewStart.cshtml" />
     <Content Include="Views\Shared\Error.cshtml" />
@@ -3488,12 +3484,16 @@
     <Content Include="secrets.config" />
     <Content Include="Views\Equipment\Partial\_EditEntryModal.cshtml" />
     <Content Include="Views\Equipment\Partial\_CreateEntryModal.cshtml" />
-    <None Include="Web.config.template" />
-    <None Include="Web.config.Debug.template">
-      <DependentUpon>Web.config.template</DependentUpon>
+    <Content Include="Web.config">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <None Include="Web.Debug.config">
+      <DependentUpon>Web.config</DependentUpon>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Include="Web.config.Release.template">
-      <DependentUpon>Web.config.template</DependentUpon>
+    <None Include="Web.Release.config">
+      <DependentUpon>Web.config</DependentUpon>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
   <ItemGroup>
