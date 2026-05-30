@@ -126,7 +126,7 @@ appsettings.Development.json
 appsettings.Local.json
 secrets.json
 Web.config.user
-secrets.config
+secrets.*.config
 
 # SVN
 .svn/
