@@ -24,7 +24,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Migrations
 
         public Configuration()
         {
-            AutomaticMigrationsEnabled = false;
+            AutomaticMigrationsEnabled = true;
 
             SUPER_ADMIN_ID = int.TryParse(ConfigurationManager.AppSettings["SUPER_ADMIN_ID"], out var id) ? id : 1;
             SUPER_ADMIN_FIRST_NAME = ConfigurationManager.AppSettings["SUPER_ADMIN_FIRST_NAME"];
@@ -53,12 +53,18 @@ namespace TECHNICAL_SERVICE_REQUEST.Migrations
             {
                 try
                 {
-                    CreateSuperAdminASPApplicationUser(context);
-                    CreateSuperAdminAppUserRegistration(context);
-                    CreateSuperAdminAppUser(context);
+                    var hasEntry = context.AppUsers.Any(e => e.Id == SUPER_ADMIN_ID || e.Email == SUPER_ADMIN_EMAIL) ||
+                        context.AppUserRegistrations.Any(e => e.Id == SUPER_ADMIN_ID || e.Email == SUPER_ADMIN_EMAIL) ||
+                        context.Users.Any(u => u.Email == SUPER_ADMIN_EMAIL);
+                    if (hasEntry)
+                    {
+                        CreateSuperAdminASPApplicationUser(context);
+                        CreateSuperAdminAppUserRegistration(context);
+                        CreateSuperAdminAppUser(context);
 
-                    context.SaveChanges();
-                    transaction.Commit();
+                        context.SaveChanges();
+                        transaction.Commit();
+                    }
                 }
                 catch (Exception ex)
                 {
