@@ -1,4 +1,6 @@
 ﻿$(document).ready(function () {
+    const selectedRoleTypes = new Set();
+
     $.fn.dataTable.ext.pager.numbers_length = 5;
 
     var table = $("#user_table").DataTable({
@@ -16,7 +18,8 @@
             type: 'GET',
             data: function (d) {
                 d.userId = userId,
-                d.accountTypeFilter = $("#account_type_filter").val()
+                    d.roleTypeFilter = [...selectedRoleTypes].join(",")
+                console.log('Sending roleTypeFilter:', d.roleTypeFilter);
             },
             error: function (xhr, error, thrown) {
                 Swal.fire({
@@ -29,12 +32,12 @@
             }
         },
         columns: [
-             {
+            {
                 data: null,
                 name: "",
                 orderable: false,
                 className: "dtr-control all",
-                render: function(data, type, row) {
+                render: function (data, type, row) {
                     return "";
                 }
             },
@@ -63,7 +66,7 @@
 
                     let htmlClass = "label-default";
                     if (userPrivilegeName === "ADMINISTRATOR" || userPrivilegeName === "ADMIN") {
-                        htmlClass = 'label-su KURT OMANE	kurt@gmail.com	ADMccess'
+                        htmlClass = 'label-success'
                     } else if (userPrivilegeName === "IT") {
                         htmlClass = 'label-warning'
                     }
@@ -81,10 +84,10 @@
             }
         ],
         columnDefs: [
-            { responsivePriority: 1, targets: [1] }, 
-            { responsivePriority: 2, targets: [4] }, 
-            { responsivePriority: 3, targets: [2] }, 
-            { responsivePriority: 4, targets: [3] }  
+            { responsivePriority: 1, targets: [1] },
+            { responsivePriority: 2, targets: [4] },
+            { responsivePriority: 3, targets: [2] },
+            { responsivePriority: 4, targets: [3] }
         ],
         order: [[1, 'asc']], // Sort by last name asc
         pageLength: 10,
@@ -93,8 +96,31 @@
         searching: true
     });
 
-    $("#account_type_filter").on("change", function () {
+    $(".entries-container").on("click", ".filter-checkbox-entry", function (e) {
+        const checkbox = $(this).children("input");
+        if (checkbox.length !== 1) {
+            return;
+        }
+
+        const val = checkbox.val();
+        if (checkbox.is(":checked")) {
+            selectedRoleTypes.add(val);    // add when checked
+        } else {
+            selectedRoleTypes.delete(val); // remove when unchecked
+        }
+
         table.ajax.reload();
+    })
+
+    // Clear role type filter
+    $(".role-type-filter-group .clear-filter-button").on("click", function () {
+        selectedRoleTypes.clear();
+        table.ajax.reload();
+
+        // Uncheck boxes
+        $(".role-type-filter-group .filter-checkbox-entry").each(function (idx, el) {
+            $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+        })
     })
 
     // Setup SignalR connection

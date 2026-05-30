@@ -576,19 +576,21 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 var sortColumn = Request["order[0][column]"];
                 var sortDirection = Request["order[0][dir]"];
 
-                int[] accountTypeFilters = Request["accountTypeFilters"]
-                    .Split(',')
-                    .Select(int.Parse)
-                    .ToArray();
+                int[] roleTypeFilters = !string.IsNullOrEmpty(Request["roleTypeFilter"])
+                    ? Request["roleTypeFilter"]
+                        .Split(',')
+                        .Select(int.Parse)
+                        .ToArray() 
+                    : new int[] { };
 
                 var query = _db.AppUsers
                     .Include(i => i.Role)
                     .Where(i => i.IsActive == true);
 
-                // Apply account type filter
-                if (accountTypeFilters.Length > 0 && accountTypeFilters[0] > 0)
+                // Apply role type filter
+                if (roleTypeFilters.Length > 0 && roleTypeFilters[0] > 0)
                 {
-                    query = this.ApplyAccountTypeFilter(query, accountTypeFilters);
+                    query = this.ApplyRoleTypeFilter(query, roleTypeFilters);
                 }
 
                 var recordsTotal = query.Count();
@@ -646,10 +648,10 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             }
         }
 
-        private IQueryable<AppUser> ApplyAccountTypeFilter(IQueryable<AppUser> query, int[] accountTypeNumValues)
+        private IQueryable<AppUser> ApplyRoleTypeFilter(IQueryable<AppUser> query, int[] roleTypeNumValues)
         {
             return query.Where(q =>
-                accountTypeNumValues.Contains(q.RoleId)
+                roleTypeNumValues.Contains(q.RoleId)
             ).AsQueryable();
         }
 
