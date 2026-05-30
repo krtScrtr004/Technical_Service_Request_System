@@ -538,7 +538,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
         }
 
         #region API
-
         [Route("GetUsers/")]
         [Authorize2]
         [HttpGet]
@@ -577,16 +576,19 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 var sortColumn = Request["order[0][column]"];
                 var sortDirection = Request["order[0][dir]"];
 
-                var accountTypeFilter = Request["accountTypeFilter"];
+                int[] accountTypeFilters = Request["accountTypeFilters"]
+                    .Split(',')
+                    .Select(int.Parse)
+                    .ToArray();
 
                 var query = _db.AppUsers
                     .Include(i => i.Role)
                     .Where(i => i.IsActive == true);
 
                 // Apply account type filter
-                if (int.TryParse(accountTypeFilter, out var accountTypeIntValue) && accountTypeIntValue > 0)
+                if (accountTypeFilters.Length > 0 && accountTypeFilters[0] > 0)
                 {
-                    query = query.Where(i => i.RoleId == accountTypeIntValue);
+                    query = this.ApplyAccountTypeFilter(query, accountTypeFilters);
                 }
 
                 var recordsTotal = query.Count();
@@ -594,47 +596,14 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply search filter
                 if (!string.IsNullOrEmpty(searchValue))
                 {
-                    query = query.Where(i =>
-                        i.FirstName.Contains(searchValue) ||
-                        i.MiddleName.Contains(searchValue) ||
-                        i.LastName.Contains(searchValue) ||
-                        i.Email.Contains(searchValue) ||
-                        i.ContactNumber.Contains(searchValue) ||
-                        i.Role.Name.Contains(searchValue)
-                    );
+                    query = this.ApplySearchFilter(query, searchValue);
                 }
                 var recordsFiltered = query.Count();
 
                 // Apply sorting
                 if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
                 {
-                    int columnIndex = int.Parse(sortColumn);
-                    switch (columnIndex)
-                    {
-                        case 1:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.LastName)
-                                : query.OrderByDescending(i => i.LastName);
-                            break;
-                        case 2:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.Email)
-                                : query.OrderByDescending(i => i.Email);
-                            break;
-                        case 3:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.ContactNumber)
-                                : query.OrderByDescending(i => i.ContactNumber);
-                            break;
-                        case 4:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.Role.Name)
-                                : query.OrderByDescending(i => i.Role.Name);
-                            break;
-                        default:
-                            query = query.OrderBy(i => i.LastName); // Default sorting
-                            break;
-                    }
+                    query = this.ApplySorting(query, sortColumn, sortDirection);
                 }
                 else
                 {
@@ -675,6 +644,57 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     JsonRequestBehavior.AllowGet
                 );
             }
+        }
+
+        private IQueryable<AppUser> ApplyAccountTypeFilter(IQueryable<AppUser> query, int[] accountTypeNumValues)
+        {
+            return query.Where(q =>
+                accountTypeNumValues.Contains(q.RoleId)
+            ).AsQueryable();
+        }
+
+        private IQueryable<AppUser> ApplySearchFilter(IQueryable<AppUser> query, string searchValue)
+        {
+            return query.Where(q =>
+                q.FirstName.Contains(searchValue) ||
+                q.MiddleName.Contains(searchValue) ||
+                q.LastName.Contains(searchValue) ||
+                q.Email.Contains(searchValue) ||
+                q.ContactNumber.Contains(searchValue) ||
+                q.Role.Name.Contains(searchValue)
+            ).AsQueryable();
+        }
+
+        private IQueryable<AppUser> ApplySorting(IQueryable<AppUser> query, string sortColumn, string sortDirection)
+        {
+            int columnIndex = int.Parse(sortColumn);
+            switch (columnIndex)
+            {
+                case 1:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.LastName)
+                        : query.OrderByDescending(i => i.LastName);
+                    break;
+                case 2:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.Email)
+                        : query.OrderByDescending(i => i.Email);
+                    break;
+                case 3:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.ContactNumber)
+                        : query.OrderByDescending(i => i.ContactNumber);
+                    break;
+                case 4:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.Role.Name)
+                        : query.OrderByDescending(i => i.Role.Name);
+                    break;
+                default:
+                    query = query.OrderBy(i => i.LastName); // Default sorting
+                    break;
+            }
+            return query;
         }
 
         [Route("DenyRegistration/{id}")]
