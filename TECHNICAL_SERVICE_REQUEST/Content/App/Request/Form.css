@@ -111,7 +111,6 @@
     gap: 5px;
 }
 
-
 .tsr-form-client-info {
     gap: 1rem;
 }
@@ -356,8 +355,17 @@
         height: 8ch;
     }
 
+        .tsr-form-signatures-body td {
+            width: 50%;
+        }
+
+        .tsr-form-signatures-body > div {
+            padding-top: 25px;
+            height: unset !important;
+        }
+
         .tsr-form-signatures-body > div > p {
-            width: 30ch;
+            width: 100% !important;
             font-size: 0.9rem;
         }
 
