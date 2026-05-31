@@ -568,12 +568,8 @@
     <Content Include="Content\DataTables\images\sort_desc.png" />
     <Content Include="Content\DataTables\images\sort_desc_disabled.png" />
     <Content Include="Content\DataTables\swf\flashExport.swf" />
-    <Content Include="Content\Implementation_Guide.html" />
     <Content Include="Content\PagedList.css" />
-    <Content Include="Content\Styles\FilterCheckboxToggle.css" />
-    <Content Include="FILTER_TOGGLE_MINIMAL_EXAMPLE.html" />
     <Content Include="fonts\glyphicons-halflings-regular.svg" />
-    <Content Include="Scripts\App\AppUser\InitializeListingDataTable_UPDATED.js" />
     <Content Include="Scripts\App\Equipment\InitializeListingDataTable.js" />
     <Content Include="Content\App\ITAvailability\Manage.css" />
     <Content Include="Content\App\Notification\Index.css" />
@@ -3351,11 +3347,8 @@
     <Content Include="Content\bootstrap.css.map" />
     <Content Include="Content\bootstrap-theme.min.css.map" />
     <Content Include="Content\bootstrap-theme.css.map" />
-    <Content Include="FILTER_TOGGLE_SETUP_CHECKLIST.md" />
-    <Content Include="FILTER_TOGGLE_COMPLETE_PACKAGE.md" />
     <None Include="packages.config" />
     <None Include="Properties\PublishProfiles\site70878-WebDeploy.pubxml" />
-    <Content Include="Scripts\App\TOGGLE_FILTER_README.md" />
     <None Include="Scripts\jquery-3.3.1.intellisense.js" />
     <None Include="Scripts\jquery-3.3.1-vsdoc.js" />
     <Content Include="Scripts\App\ToggleFilterCheckboxContainer.js" />
@@ -3463,7 +3456,6 @@
     <Content Include="Views\AppUser\Create.cshtml" />
     <Content Include="Views\AppUser\Deactivate.cshtml" />
     <Content Include="Views\AppUser\Details.cshtml" />
-    <Content Include="Views\AppUser\Index.cshtml" />
     <Content Include="Views\AppUser\Success.cshtml" />
     <Content Include="Views\Request\Create.cshtml" />
     <Content Include="Views\Request\Details.cshtml" />
@@ -3494,7 +3486,8 @@
     <Content Include="Web.config">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="Views\AppUser\NewIndex.cshtml" />
+    <Content Include="Views\AppUser\Index.cshtml" />
+    <Content Include="Views\AppUserRegistration\NewIndex.cshtml" />
     <None Include="Web.config.template">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -3517,6 +3510,7 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
+    <Folder Include="Content\Styles\" />
   </ItemGroup>
   <ItemGroup>
     <Analyzer Include="..\packages\MSTest.Analyzers.4.1.0\analyzers\dotnet\cs\MSTest.Analyzers.CodeFixes.dll" />
