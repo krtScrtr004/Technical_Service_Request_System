@@ -221,7 +221,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         .Split(',')
                         .Select(int.Parse)
                         .ToArray()
-                    : new int[] { }; ;
+                    : new int[] { };
 
                 var query = _db.AppUserRegistrations.AsQueryable();
 

@@ -302,7 +302,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                                 ModelState.AddModelError("", "An error occurred while making a request: " + ex.Message);
                                 return View(technicalServiceRequestCreateViewModel);
                             }
-                            
+
                         }
                         else if (RequestTypeEnum.IsScheduleControlProcessRequest(selectedTechnicalServiceType.Value))
                         {
@@ -425,7 +425,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         Log.Information($"Request with reference code {technicalServiceRequest.ReferenceCode} has been queued.");
                     }
 
-                    
+
 
                     return RedirectToAction("Index");
                 }
@@ -473,9 +473,24 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 var sortColumn = Request["order[0][column]"];
                 var sortDirection = Request["order[0][dir]"];
 
-                var typeFilter = Request["typeFilter"];
-                var statusFilter = Request["statusFilter"];
-                var dateRequestFilter = Request["dateRequestFilter"];
+                int[] typeFilters = !string.IsNullOrEmpty(Request["typeFilter"])
+                        ? Request["typeFilter"]
+                            .Split(',')
+                            .Select(int.Parse)
+                            .ToArray()
+                        : new int[] { };
+                int[] statusFilters = !string.IsNullOrEmpty(Request["statusFilter"])
+                        ? Request["statusFilter"]
+                            .Split(',')
+                            .Select(int.Parse)
+                            .ToArray()
+                        : new int[] { };
+                int[] requestDateFilters = !string.IsNullOrEmpty(Request["requestDateFilters"])
+                    ? Request["requestDateFilters"]
+                        .Split(',')
+                        .Select(int.Parse)
+                        .ToArray()
+                    : new int[] { };
 
                 // Parse parameters
                 int pageSize = length != null ? Convert.ToInt32(length) : 10;
@@ -486,148 +501,26 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 IQueryable<Request> query = _db.Requests
                     .Include(r => r.Client)
                     .AsQueryable();
-                if (associatedUser.RoleId == AppUserRoleEnum.ADMIN)
-                {
-                    // Admin can see all requests
-                    query = _db.Requests
-                        .Include(t => t.Type)
-                        .Include(t => t.Status);
-                }
-                else if (associatedUser.RoleId == AppUserRoleEnum.IT)
-                {
-                    var nonAssistedServiceIds = RequestTypeEnum.GetNonAssistedServiceIds();
 
-                    /**
-                     * IT can see requests:
-                     * - They have taken action on (based on TechnicalServiceRequestHistories)
-                     * - Non-Assisted requests
-                     */
-                    query = _db.Requests
-                        .Include(t => t.Type)
-                        .Include(t => t.Status)
-                        .Where(t => t.Histories
-                            .Any(h => h.ActionTakenById == associatedUser.Id) ||
-                            (t.TypeId.HasValue &&
-                            nonAssistedServiceIds.Contains(t.TypeId.Value)
-                        ));
-                }
-                else if (associatedUser.RoleId == AppUserRoleEnum.STANDARD)
-                {
-                    // Standard users can only see their own requests
-                    query = _db.Requests
-                        .Include(t => t.Type)
-                        .Include(t => t.Status)
-                        .Where(t => t.ClientId == associatedUser.Id);
-                }
-                else
-                {
-                    throw new Exception("Invalid account type.");
-                }
+                // Apply allowed viewable request filter based on role
+                query = this.ApplyFilterBasedOnCurrentUserRole(query, associatedUser.Id, associatedUser.RoleId);
 
                 // Apply Type filter
-                if (!string.IsNullOrEmpty(typeFilter))
+                if (typeFilters.Length > 0 && typeFilters[0] > 0)
                 {
-                    if (int.TryParse(typeFilter, out int typeIntValue) && typeIntValue > 0)
-                    {
-                        // Filter specific type
-                        if (typeIntValue == 100)
-                        {
-                            query = query.Where(i => !string.IsNullOrEmpty(i.Others));
-                        }
-                        else
-                        {
-                            query = query.Where(i => i.TypeId == typeIntValue);
-                        }
-                    }
-                    else if (typeFilter == "assigned")
-                    {
-                        var nonAssistedServices = RequestTypeEnum.GetNonAssistedServiceIds();
-                        query = query.Where(i =>
-                            i.TypeId.HasValue &&
-                            !nonAssistedServices.Contains(i.TypeId.Value) &&
-                            i.Histories
-                            .Any(h => h.ActionTakenById == associatedUser.Id)
-                        );
-                    }
-                    else if (typeFilter == "non-assisted")
-                    {
-                        var nonAssistedServices = RequestTypeEnum.GetNonAssistedServiceIds();
-                        query = query.Where(i =>
-                            i.TypeId.HasValue &&
-                            nonAssistedServices.Contains(i.TypeId.Value)
-                        );
-                    }
-                    else if (typeFilter == "queued")
-                    {
-                        var queuedRequestIds = _db.RequestQueues
-                            .Include(q => q.Request)
-                            .Where(q =>
-                                !q.IsProcessed &&
-                                 q.Request.StatusId.HasValue &&
-                                 q.Request.StatusId.Value == (int)RequestStatusEnum.PENDING)
-                            .Select(q => q.RequestId)
-                            .ToList();
-
-                        // Reset base query to fetch only queued requests
-                        query = _db.Requests
-                            .Include(t => t.Type)
-                            .Include(t => t.Status)
-                            .Where(i =>
-                                queuedRequestIds.Contains(i.Id) &&
-                                i.StatusId.HasValue &&
-                                i.StatusId.Value == (int)RequestStatusEnum.PENDING
-                            );
-                    }
+                    query = this.ApplyTypeFilter(query, typeFilters);
                 }
 
                 // Apply Status filter
-                if (!string.IsNullOrEmpty(statusFilter) && int.TryParse(statusFilter, out int statusIntValue) && statusIntValue > 0)
+                if (statusFilters.Length > 0 && statusFilters[0] > 0)
                 {
-                    query = query.Where(i => i.StatusId == statusIntValue);
+                    query = this.ApplyStatusFilter(query, statusFilters);
                 }
 
-                // Apply Date Request filter
-                if (!string.IsNullOrEmpty(dateRequestFilter) &&
-                    int.TryParse(dateRequestFilter, out var dateRequestIntValue) &&
-                    dateRequestIntValue > 0)
+                // Apply filter by request date
+                if (requestDateFilters.Length > 0 && requestDateFilters[0] > 0)
                 {
-                    var now = DateTime.Now;
-                    var today = now.Date;
-
-                    switch (dateRequestIntValue)
-                    {
-                        case 1: // Today
-                            query = query.Where(i =>
-                                i.DateRequest.HasValue &&
-                                DbFunctions.TruncateTime(i.DateRequest.Value) == DbFunctions.TruncateTime(today)
-                            );
-                            break;
-
-                        case 2: // This Week
-                            var weekStart = GeneralUtilities.GetStartOfWeek(today, DayOfWeek.Monday); // or Sunday
-                            var nextWeekStart = weekStart.AddDays(7);
-
-                            query = query.Where(i =>
-                                i.DateRequest.HasValue &&
-                                i.DateRequest.Value >= weekStart &&
-                                i.DateRequest.Value < nextWeekStart);
-                            break;
-
-
-                        case 3: // This Month
-                            query = query.Where(i =>
-                                i.DateRequest.HasValue &&
-                                i.DateRequest.Value.Year == now.Year &&
-                                i.DateRequest.Value.Month == now.Month);
-                            break;
-
-                        case 4: // This Year
-                            query = query.Where(i =>
-                                i.DateRequest.HasValue &&
-                                i.DateRequest.Value.Year == now.Year);
-                            break;
-
-                    }
+                    query = this.ApplyRequestDateFilter(query, requestDateFilters);
                 }
 
                 // Get total records before filtering
@@ -636,19 +529,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply search filter
                 if (!string.IsNullOrEmpty(searchValue))
                 {
-                    query = query.Where(t =>
-                        t.ReferenceCode.Contains(searchValue) ||
-                        t.Client.FirstName.Contains(searchValue) ||
-                        t.Client.LastName.Contains(searchValue) ||
-                        t.Client.MiddleName.Contains(searchValue) ||
-                        t.Client.ExtensionName.Contains(searchValue) ||
-                        t.Client.Email.Contains(searchValue) ||
-                        t.Client.ContactNumber.Contains(searchValue) ||
-                        t.Client.Office.Contains(searchValue) ||
-                        t.Type.Name.Contains(searchValue) ||
-                        t.Status.Name.Contains(searchValue) ||
-                        t.Others.Contains(searchValue)
-                    );
+                    query = this.ApplySearchFilter(query, searchValue);s
                 }
 
                 // Get filtered count
@@ -657,38 +538,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply sorting
                 if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
                 {
-                    int columnIndex = Convert.ToInt32(sortColumn);
-                    switch (columnIndex)
-                    {
-                        case 1: // Reference Code
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.ReferenceCode)
-                                : query.OrderByDescending(t => t.ReferenceCode);
-                            break;
-                        case 2: // Client Name
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.Client.LastName)
-                                : query.OrderByDescending(t => t.Client.LastName);
-                            break;
-                        case 3: // Service Type
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.Type.Name)
-                                : query.OrderByDescending(t => t.Type.Name);
-                            break;
-                        case 4: // Status
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.Status.Name)
-                                : query.OrderByDescending(t => t.Status.Name);
-                            break;
-                        case 5: // Date Requested
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.DateRequest)
-                                : query.OrderByDescending(t => t.DateRequest);
-                            break;
-                        default:
-                            query = query.OrderByDescending(t => t.DateRequest);
-                            break;
-                    }
+                    query = this.ApplySorting(query, sortColumn, sortDirection);
                 }
                 else
                 {
@@ -734,6 +584,171 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 Log.Error(ex, $"An error occurred while user was fetching technical service requests with ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
                 return Json(new { error = ex.Message }, JsonRequestBehavior.AllowGet);
             }
+        }
+
+        private IQueryable<Request> ApplyFilterBasedOnCurrentUserRole(IQueryable<Request> query, int currentUserId, int currentUserRoleId)
+        {
+            if (currentUserId < 0)
+            {
+                throw new Exception("Invalid user ID.");
+            }
+
+            if (currentUserRoleId == AppUserRoleEnum.ADMIN)
+            {
+                // Admin can see all requests
+                query = _db.Requests
+                    .Include(t => t.Type)
+                    .Include(t => t.Status);
+            }
+            else if (currentUserRoleId == AppUserRoleEnum.IT)
+            {
+                var nonAssistedServiceIds = RequestTypeEnum.GetNonAssistedServiceIds();
+
+                /**
+                 * IT can see requests:
+                 * - They have taken action on (based on TechnicalServiceRequestHistories)
+                 * - Non-Assisted requests
+                 */
+                query = _db.Requests
+                    .Include(t => t.Type)
+                    .Include(t => t.Status)
+                    .Where(t => t.Histories
+                        .Any(h => h.ActionTakenById == currentUserId) ||
+                        (t.TypeId.HasValue &&
+                        nonAssistedServiceIds.Contains(t.TypeId.Value)
+                    ));
+            }
+            else if (currentUserRoleId == AppUserRoleEnum.STANDARD)
+            {
+                // Standard users can only see their own requests
+                query = _db.Requests
+                    .Include(t => t.Type)
+                    .Include(t => t.Status)
+                    .Where(t => t.ClientId == currentUserId);
+            }
+            else
+            {
+                throw new Exception("Invalid account type.");
+            }
+
+            return query;
+        }
+
+        private IQueryable<Request> ApplyTypeFilter(IQueryable<Request> query, int[] types)
+        {
+            if (query.Count() == 0)
+            {
+                return query;
+            }
+
+            var includeOthers = types.Contains(100);
+            query = query.Where(i =>
+                types.Contains(i.Type.Id) ||
+                (includeOthers && i.Others != null && i.Others != "")
+            );
+
+            return query;
+        }
+
+        private IQueryable<Request> ApplyStatusFilter(IQueryable<Request> query, int[] statuses)
+        {
+            if (query.Count() == 0)
+            {
+                return query;
+            }
+
+            query = query.Where(i => statuses.Contains(i.Status.Id));
+            return query;
+        }
+
+        private IQueryable<Request> ApplyRequestDateFilter(IQueryable<Request> query, int[] requestDates)
+        {
+            if (requestDates == null || requestDates.Length == 0)
+            {
+                return query;
+            }
+
+            var now = DateTime.Now;
+            var today = now.Date;
+
+            var weekStart = GeneralUtilities.GetStartOfWeek(today, DayOfWeek.Monday); // or Sunday
+            var nextWeekStart = weekStart.AddDays(7);
+
+            var includeToday = requestDates.Contains(1);
+            var includeWeek = requestDates.Contains(2);
+            var includeMonth = requestDates.Contains(3);
+            var includeYear = requestDates.Contains(4);
+
+            query = query.Where(q =>
+                (includeToday && (q.DateRequest.HasValue && DbFunctions.TruncateTime(q.DateRequest.Value) == DbFunctions.TruncateTime(today))) ||
+                (includeWeek && (q.DateRequest.HasValue && q.DateRequest.Value >= weekStart && q.DateRequest.Value < nextWeekStart)) ||
+                (includeMonth && (q.DateRequest.HasValue && q.DateRequest.Value.Year == now.Year && q.DateRequest.Value.Month == now.Month)) ||
+                (includeYear && (q.DateRequest.HasValue && q.DateRequest.Value.Year == now.Year))
+            );
+
+            return query;
+        }
+
+        private IQueryable<Request> ApplySearchFilter(IQueryable<Request> query, string searchValue)
+        {
+            if (string.IsNullOrEmpty(searchValue))
+            {
+                return query;
+            }
+
+            return query.Where(t =>
+                t.ReferenceCode.Contains(searchValue) ||
+                t.Client.FirstName.Contains(searchValue) ||
+                t.Client.LastName.Contains(searchValue) ||
+                t.Client.MiddleName.Contains(searchValue) ||
+                t.Client.ExtensionName.Contains(searchValue) ||
+                t.Client.Email.Contains(searchValue) ||
+                t.Client.ContactNumber.Contains(searchValue) ||
+                t.Client.Office.Contains(searchValue) ||
+                t.Type.Name.Contains(searchValue) ||
+                t.Status.Name.Contains(searchValue) ||
+                t.Others.Contains(searchValue)
+            );
+        }
+
+        private IQueryable<Request> ApplySorting(IQueryable<Request> query, string sortColumn, string sortDirection)
+        {
+            if (string.IsNullOrEmpty(sortColumn) || string.IsNullOrEmpty(sortDirection))
+            {
+                return query.OrderByDescending(t => t.DateRequest);
+            }
+            switch (sortColumn)
+            {
+                case "1": // Reference Code
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.ReferenceCode)
+                        : query.OrderByDescending(t => t.ReferenceCode);
+                    break;
+                case "2": // Client Name
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.Client.LastName)
+                        : query.OrderByDescending(t => t.Client.LastName);
+                    break;
+                case "3": // Service Type
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.Type.Name)
+                        : query.OrderByDescending(t => t.Type.Name);
+                    break;
+                case "4": // Status
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.Status.Name)
+                        : query.OrderByDescending(t => t.Status.Name);
+                    break;
+                case "5": // Date Requested
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.DateRequest)
+                        : query.OrderByDescending(t => t.DateRequest);
+                    break;
+                default:
+                    query = query.OrderByDescending(t => t.DateRequest);
+                    break;
+            }
+            return query;
         }
 
         [Authorize2]
@@ -1528,8 +1543,8 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
         }
 
         private void CreateEquipmentRepairTroubleshootingRequest(
-            ref Request technicalServiceRequest, 
-            ref bool isQueued, 
+            ref Request technicalServiceRequest,
+            ref bool isQueued,
             out Equipment updatedEquipment)
         {
             updatedEquipment = null;
