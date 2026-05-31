@@ -3487,6 +3487,7 @@
     </Content>
     <Content Include="Views\AppUser\Index.cshtml" />
     <Content Include="Views\AppUserRegistration\Index.cshtml" />
+    <Content Include="Views\Request\NewIndex.cshtml" />
     <None Include="Web.config.template">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

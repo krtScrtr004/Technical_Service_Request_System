@@ -1,4 +1,11 @@
 ﻿$(document).ready(function () {
+    let isLoading = false;
+
+    const selectedOwnershipFilters = new Set();
+    const selectedTypeFilters = new Set();
+    const selectedStatusFilters = new Set();
+    const selectedRequestDateFilters = new Set();
+
     $.fn.dataTable.ext.pager.numbers_length = 5;
 
     function buildRequestStatusLabel(status) {
@@ -44,21 +51,24 @@
             type: 'GET',
             data: function (d) {
                 d.userId = userId,
-                d.typeFilter = $("#type_filter").val(),
-                d.statusFilter = $("#status_filter").val(),
-                d.dateRequestFilter = $("#date_request_filter").val()
+                    d.ownershipFilters = [...selectedOwnershipFilters].join(","),
+                    d.typeFilters = [...selectedTypeFilters].join(","),
+                    d.statusFilters = [...selectedStatusFilters].join(","),
+                    d.dateRequestFilters = [...selectedRequestDateFilters].join(",")
+
+                console.log(selectedOwnershipFilters)
             },
             error: function (xhr, error, thrown) {
                 console.error('Error loading data:', error);
-            }   
+            }
         },
         columns: [
-              {
+            {
                 data: null,
                 name: "",
                 orderable: false,
                 className: "dtr-control all",
-                render: function(data, type, row) {
+                render: function (data, type, row) {
                     return "";
                 }
             },
@@ -98,7 +108,7 @@
                 orderable: false,
                 className: "wrap-text",
                 render: function (data, type, row) {
-                    return row.Type!== null
+                    return row.Type !== null
                         ? row.Type
                         : row.Others;
                 }
@@ -146,17 +156,155 @@
         searching: true
     });
 
-    $("#type_filter").on("change", function () {
+    // Add / remove type filters
+    $(".ownership-filter-group .entries-container").on("click", ".filter-checkbox-entry", function (e) {
+        if (isLoading) {
+            return;
+        }
+        isLoading = true;
+
+        const checkbox = $(this).children("input");
+        if (checkbox.length !== 1) {
+            return;
+        }
+
+        const val = checkbox.val();
+        if (checkbox.is(":checked")) {
+            selectedOwnershipFilters.add(val);
+        } else {
+            selectedOwnershipFilters.delete(val);
+        }
+
         table.ajax.reload();
-    });
 
-    $("#status_filter").on("change", function () {
-        table.ajax.reload(null, false);
-    });
+        isLoading = false;
+    })
 
-    $("#date_request_filter").on("change", function () {
-        table.ajax.reload(null, false);
-    });
+    // Clear role type filter
+    $(".ownership-filter-group .clear-filter-button").on("click", function () {
+        if (isLoading) {
+            return;
+        }
+        isLoading = true;
+
+        selectedOwnershipFilters.clear();
+        table.ajax.reload();
+
+        // Uncheck boxes
+        $(".ownership-filter-group .filter-checkbox-entry").each(function (idx, el) {
+            $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+        })
+
+        isLoading = false;
+    })
+
+    // Add / remove type filters
+    $(".type-filter-group .entries-container").on("click", ".filter-checkbox-entry", function (e) {
+        if (isLoading) {
+            return;
+        }
+        isLoading = true;
+
+        const checkbox = $(this).children("input");
+        if (checkbox.length !== 1) {
+            return;
+        }
+
+        const val = checkbox.val();
+        if (checkbox.is(":checked")) {
+            selectedTypeFilters.add(val);
+        } else {
+            selectedTypeFilters.delete(val);
+        }
+
+        table.ajax.reload();
+
+        isLoading = false;
+    })
+
+    // Clear role type filter
+    $(".type-filter-group .clear-filter-button").on("click", function () {
+        if (isLoading) {
+            return;
+        }
+        isLoading = true;
+
+        selectedTypeFilters.clear();
+        table.ajax.reload();
+
+        // Uncheck boxes
+        $(".type-filter-group .filter-checkbox-entry").each(function (idx, el) {
+            $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+        })
+
+        isLoading = false;
+    })
+
+    // Add / remove status filters
+    $(".status-filter-group .entries-container").on("click", ".filter-checkbox-entry", function (e) {
+        if (isLoading) {
+            return;
+        }
+        isLoading = true;
+
+        const checkbox = $(this).children("input");
+        if (checkbox.length !== 1) {
+            return;
+        }
+
+        const val = checkbox.val();
+        if (checkbox.is(":checked")) {
+            selectedStatusFilters.add(val);
+        } else {
+            selectedStatusFilters.delete(val);
+        }
+
+        table.ajax.reload();
+
+        isLoading = false;
+    })
+
+    // Clear role type filter
+    $(".status-filter-group .clear-filter-button").on("click", function () {
+        if (isLoading) {
+            return;
+        }
+        isLoading = true;
+
+        selectedStatusFilters.clear();
+        table.ajax.reload();
+
+        // Uncheck boxes
+        $(".status-filter-group .filter-checkbox-entry").each(function (idx, el) {
+            $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+        })
+
+        isLoading = false;
+    })
+
+    // Add / remove request date filters
+    $(".request-date-filter-group .entries-container").on("click", ".filter-checkbox-entry", function (e) {
+        if (isLoading) {
+            return;
+        }
+        isLoading = true;
+
+        const checkbox = $(this).children("input");
+        if (checkbox.length !== 1) {
+            return;
+        }
+
+        const val = checkbox.val();
+        if (checkbox.is(":checked")) {
+            selectedRequestDateFilters.add(val);
+        } else {
+            selectedRequestDateFilters.delete(val);
+        }
+
+        table.ajax.reload();
+
+        isLoading = false;
+    })
 
     // Setup SignalR connection
     var hub = $.connection.requestHub;

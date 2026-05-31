@@ -6,6 +6,7 @@ using System.Data.Entity;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.Mvc;
@@ -473,20 +474,25 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 var sortColumn = Request["order[0][column]"];
                 var sortDirection = Request["order[0][dir]"];
 
-                int[] typeFilters = !string.IsNullOrEmpty(Request["typeFilter"])
-                        ? Request["typeFilter"]
+                string[] ownershipFilters = !string.IsNullOrEmpty(Request["ownershipFilters"])
+                        ? Request["ownershipFilters"]
+                            .Split(',')
+                            .ToArray()
+                        : new string[] { };
+                int[] typeFilters = !string.IsNullOrEmpty(Request["typeFilters"])
+                        ? Request["typeFilters"]
                             .Split(',')
                             .Select(int.Parse)
                             .ToArray()
                         : new int[] { };
-                int[] statusFilters = !string.IsNullOrEmpty(Request["statusFilter"])
-                        ? Request["statusFilter"]
+                int[] statusFilters = !string.IsNullOrEmpty(Request["statusFilters"])
+                        ? Request["statusFilters"]
                             .Split(',')
                             .Select(int.Parse)
                             .ToArray()
                         : new int[] { };
-                int[] requestDateFilters = !string.IsNullOrEmpty(Request["requestDateFilters"])
-                    ? Request["requestDateFilters"]
+                int[] dateRequestFilters = !string.IsNullOrEmpty(Request["dateRequestFilters"])
+                    ? Request["dateRequestFilters"]
                         .Split(',')
                         .Select(int.Parse)
                         .ToArray()
@@ -500,10 +506,16 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Base query
                 IQueryable<Request> query = _db.Requests
                     .Include(r => r.Client)
+                    .Include(r => r.Histories)
                     .AsQueryable();
 
                 // Apply allowed viewable request filter based on role
                 query = this.ApplyFilterBasedOnCurrentUserRole(query, associatedUser.Id, associatedUser.RoleId);
+
+                if (ownershipFilters.Length > 0 && !string.IsNullOrEmpty(ownershipFilters[0]))
+                {
+                    query = this.ApplyOwnershipFilter(query, associatedUser.Id, ownershipFilters);
+                }
 
                 // Apply Type filter
                 if (typeFilters.Length > 0 && typeFilters[0] > 0)
@@ -518,9 +530,9 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 }
 
                 // Apply filter by request date
-                if (requestDateFilters.Length > 0 && requestDateFilters[0] > 0)
+                if (dateRequestFilters.Length > 0 && dateRequestFilters[0] > 0)
                 {
-                    query = this.ApplyRequestDateFilter(query, requestDateFilters);
+                    query = this.ApplyRequestDateFilter(query, dateRequestFilters);
                 }
 
                 // Get total records before filtering
@@ -529,7 +541,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply search filter
                 if (!string.IsNullOrEmpty(searchValue))
                 {
-                    query = this.ApplySearchFilter(query, searchValue);s
+                    query = this.ApplySearchFilter(query, searchValue);
                 }
 
                 // Get filtered count
@@ -630,6 +642,53 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             {
                 throw new Exception("Invalid account type.");
             }
+
+            return query;
+        }
+
+        private IQueryable<Request> ApplyOwnershipFilter(IQueryable<Request> query, int currentUserId, string[] ownerships)
+        {
+            if (ownerships == null || ownerships.Length == 0)
+            {
+                return query;
+            }
+
+            var includeAssigned = ownerships.Contains("assigned");
+            var includeNonAssisted = ownerships.Contains("non-assisted");
+            var includeQueued = ownerships.Contains("queued");
+
+            if (!includeAssigned && !includeNonAssisted && !includeQueued)
+            {
+                return query;
+            }
+
+            var nonAssistedServices = RequestTypeEnum.GetNonAssistedServiceIds();
+
+            var queuedRequestIds = includeQueued
+                ? _db.RequestQueues
+                    .Where(q =>
+                        !q.IsProcessed &&
+                        q.Request.StatusId.HasValue &&
+                        q.Request.StatusId.Value == (int)RequestStatusEnum.PENDING)
+                    .Select(q => q.RequestId)
+                    .ToArray()
+                : new int[] { };
+
+            query = query.Where(i =>
+                (includeAssigned &&
+                    i.TypeId.HasValue &&
+                    !nonAssistedServices.Contains(i.TypeId.Value) &&
+                    i.Histories.Any(h => h.ActionTakenById == currentUserId))
+                ||
+                (includeNonAssisted &&
+                    i.TypeId.HasValue &&
+                    nonAssistedServices.Contains(i.TypeId.Value))
+                ||
+                (includeQueued &&
+                    queuedRequestIds.Contains(i.Id) &&
+                    i.StatusId.HasValue &&
+                    i.StatusId.Value == (int)RequestStatusEnum.PENDING)
+            );
 
             return query;
         }
