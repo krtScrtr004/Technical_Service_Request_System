@@ -3458,7 +3458,6 @@
     <Content Include="Views\AppUser\Success.cshtml" />
     <Content Include="Views\Request\Create.cshtml" />
     <Content Include="Views\Request\Details.cshtml" />
-    <Content Include="Views\Request\Index.cshtml" />
     <Content Include="Views\Notification\Index.cshtml" />
     <Content Include="Views\Notification\Partial\_HeaderNotificationBadge.cshtml" />
     <Content Include="Views\Notification\Partial\_NotificationList.cshtml" />
@@ -3487,7 +3486,7 @@
     </Content>
     <Content Include="Views\AppUser\Index.cshtml" />
     <Content Include="Views\AppUserRegistration\Index.cshtml" />
-    <Content Include="Views\Request\NewIndex.cshtml" />
+    <Content Include="Views\Request\Index.cshtml" />
     <None Include="Web.config.template">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

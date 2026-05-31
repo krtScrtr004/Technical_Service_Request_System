@@ -23,13 +23,7 @@
                 <i class="glyphicon glyphicon-lock"></i>
                 Role Type
             </h3>
-            @{
-                var entries = new Dictionary<int, string> {
-                        { AppUserRoleEnum.ADMIN, AppUserRoleEnum.DisplayName(AppUserRoleEnum.ADMIN) },
-                        { AppUserRoleEnum.IT, AppUserRoleEnum.DisplayName(AppUserRoleEnum.IT) },
-                        { AppUserRoleEnum.STANDARD, AppUserRoleEnum.DisplayName(AppUserRoleEnum.STANDARD) }
-                };
-            }
+            @{ var entries = AppUserRoleEnum.GetDictionary(); }
 
             <div class="entries-container">
                 @foreach (var entry in entries)

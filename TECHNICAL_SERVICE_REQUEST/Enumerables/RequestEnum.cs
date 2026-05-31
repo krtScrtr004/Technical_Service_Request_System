@@ -195,6 +195,25 @@ namespace TECHNICAL_SERVICE_REQUEST.Enumerables
                 new SelectListItem { Value = "-1", Text = "Others" }
             };
         }
+
+        public static Dictionary<int, string> GetDictionary()
+        {
+            return new Dictionary<int, string>
+            {
+                { EQUIPMENT_REPAIR_TROUBLESHOOTING, DisplayName(EQUIPMENT_REPAIR_TROUBLESHOOTING) },
+                { ZOOM_WEBEX_LINK, DisplayName(ZOOM_WEBEX_LINK) },
+                { COMPANY_EMAIL_ACCOUNT, DisplayName(COMPANY_EMAIL_ACCOUNT) },
+                { AUDIO_VISUAL_SETUP, DisplayName(AUDIO_VISUAL_SETUP) },
+                { INTERNET_CONNECTIVITY, DisplayName(INTERNET_CONNECTIVITY) },
+                { LIVESTREAM_SETUP, DisplayName(LIVESTREAM_SETUP) },
+                { ACCOUNT_CREATION, DisplayName(ACCOUNT_CREATION) },
+                { PASSWORD_ACCESS_ISSUE, DisplayName(PASSWORD_ACCESS_ISSUE) },
+                { SYSTEM_SUPPORT, DisplayName(SYSTEM_SUPPORT) },
+                { DATA_CORRECTION, DisplayName(DATA_CORRECTION) },
+                { TECHNICAL_GUIDANCE, DisplayName(TECHNICAL_GUIDANCE) },
+                { PRODUCTION_MATERIAL_PRINTING, DisplayName(PRODUCTION_MATERIAL_PRINTING) }
+            };
+        }
     }
 
     public static class RequestStatusEnum
@@ -254,6 +273,19 @@ namespace TECHNICAL_SERVICE_REQUEST.Enumerables
                 new SelectListItem { Value = CLOSED.ToString(), Text = DisplayName(CLOSED) }
             };
         }
+
+        public static Dictionary<int, string> GetDictionary()
+        {
+            return new Dictionary<int, string>
+            {
+                { PENDING, DisplayName(PENDING) },
+                { ONGOING, DisplayName(ONGOING) },
+                { RESOLVED, DisplayName(RESOLVED) },
+                { CANCELLED, DisplayName(CANCELLED) },
+                { OPEN, DisplayName(OPEN) },
+                { CLOSED, DisplayName(CLOSED) }
+            };
+        }
     }
 
     public static class RequestSeverityEnum
@@ -303,6 +335,17 @@ namespace TECHNICAL_SERVICE_REQUEST.Enumerables
                     Value = RequestSeverityEnum.CRITICAL.ToString(),
                     Text = RequestSeverityEnum.DisplayName(RequestSeverityEnum.CRITICAL)
                 }
+            };
+        }
+
+        public static Dictionary<int, string> GetDictionary()
+        {
+            return new Dictionary<int, string>
+            {
+                { LOW, DisplayName(LOW) },
+                { MEDIUM, DisplayName(MEDIUM) },
+                { HIGH, DisplayName(HIGH) },
+                { CRITICAL, DisplayName(CRITICAL) }
             };
         }
     }

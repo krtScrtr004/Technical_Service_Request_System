@@ -114,5 +114,15 @@ namespace TECHNICAL_SERVICE_REQUEST.Enumerables
                 },
             };
         }
+
+        public static Dictionary<int, string> GetDictionary()
+        {
+            return new Dictionary<int, string>
+            {
+                { ADMIN, DisplayName(ADMIN) },
+                { IT, DisplayName(IT) },
+                { STANDARD, DisplayName(STANDARD) }
+            };
+        }
     }
 }
