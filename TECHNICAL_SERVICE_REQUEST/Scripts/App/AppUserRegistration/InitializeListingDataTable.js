@@ -1,4 +1,7 @@
 ﻿$(document).ready(function () {
+    const selectedStatusFilters = new Set();
+    const selectedRequestDateFilters = new Set();
+
     $.fn.dataTable.ext.pager.numbers_length = 5;
 
     var table = $("#registration_table").DataTable({
@@ -16,8 +19,8 @@
             type: 'GET',
             data: function (d) {
                 d.userId = userId,
-                d.statusFilter = $("#status_filter").val(),
-                d.requestDateFilter = $("#request_date_filter").val()
+                    d.statusFilters = [...selectedStatusFilters].join(","),
+                    d.requestDateFilters = [...selectedRequestDateFilters].join(",")
             },
             error: function (xhr, error, thrown) {
                 Swal.fire({
@@ -119,13 +122,61 @@
         $rows.height(maxH);
     });
 
-    $("#status_filter").on("change", function () {
-        table.ajax.reload();
-    });
+    // Add / remove status filters
+    $(".status-filter-group .entries-container").on("click", ".filter-checkbox-entry", function (e) {
+        const checkbox = $(this).children("input");
+        if (checkbox.length !== 1) {
+            return;
+        }
 
-    $("#request_date_filter").on("change", function () {
+        const val = checkbox.val();
+        if (checkbox.is(":checked")) {
+            selectedStatusFilters.add(val);    
+        } else {
+            selectedStatusFilters.delete(val); 
+        }
+
         table.ajax.reload();
-    });
+    })
+
+    // Clear role type filter
+    $(".status-filter-group .clear-filter-button").on("click", function () {
+        selectedStatusFilters.clear();
+        table.ajax.reload();
+
+        // Uncheck boxes
+        $(".status-filter-group .filter-checkbox-entry").each(function (idx, el) {
+            $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+        })
+    })
+
+    // Add / remove request date filters
+    $(".request-date-filter-group .entries-container").on("click", ".filter-checkbox-entry", function (e) {
+        const checkbox = $(this).children("input");
+        if (checkbox.length !== 1) {
+            return;
+        }
+
+        const val = checkbox.val();
+        if (checkbox.is(":checked")) {
+            selectedRequestDateFilters.add(val);
+        } else {
+            selectedRequestDateFilters.delete(val);
+        }
+
+        table.ajax.reload();
+    })
+
+    // Clear role type filter
+    $(".request-date-filter-group .clear-filter-button").on("click", function () {
+        selectedRequestDateFilters.clear();
+        table.ajax.reload();
+
+        // Uncheck boxes
+        $(".request-date-filter-group .filter-checkbox-entry").each(function (idx, el) {
+            $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+        })
+    })
 
     // Setup SignalR connection
     var hub = $.connection.appUserRegistrationHub;

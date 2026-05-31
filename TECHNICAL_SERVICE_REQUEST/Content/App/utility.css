@@ -55,6 +55,7 @@
 }
 
 .filter-checkbox-aside {
+    min-width: 300px;
     max-width: 300px;
     margin-right: 15px;
     position: relative;
@@ -89,7 +90,12 @@
     .filter-checkbox-aside .clear-filter-button {
         cursor: pointer;
         margin: 5px 0;
+        border-bottom: 1px solid transparent;
     }
+
+        .filter-checkbox-aside .clear-filter-button:hover {
+            border-bottom: 1px solid #808080;
+        }
 
 .filter-hamburger-btn {
     display: none;
@@ -109,31 +115,38 @@
         display: inline-block;
     }
 
-        .filter-hamburger-btn p {
-            display: inline-block;
-        }
+    .filter-hamburger-btn p {
+        display: inline-block;
+    }
 
-        .filter-backdrop {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            z-index: 998;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
-        }
+.filter-backdrop {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 998;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+}
 
     .filter-backdrop.active {
         opacity: 1;
         pointer-events: auto;
     }
 
+.table-filter-container .table-responsive 
+{
+    height: 100%;
+    width: 100%;
+}
+
 @media (max-width: 767px) {
     .table-filter-container {
         flex-direction: column !important;
+        justify-content: start !important;
     }
 
     .filter-hamburger-btn {

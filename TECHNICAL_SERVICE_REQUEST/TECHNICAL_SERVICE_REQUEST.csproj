@@ -3451,7 +3451,6 @@
     <Content Include="Views\Shared\Lockout.cshtml" />
     <Content Include="Views\Shared\_LoginPartial.cshtml" />
     <Content Include="Views\AppUserRegistration\Create.cshtml" />
-    <Content Include="Views\AppUserRegistration\Index.cshtml" />
     <Content Include="Views\AppUserRegistration\Success.cshtml" />
     <Content Include="Views\AppUser\Create.cshtml" />
     <Content Include="Views\AppUser\Deactivate.cshtml" />
@@ -3487,7 +3486,7 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Include="Views\AppUser\Index.cshtml" />
-    <Content Include="Views\AppUserRegistration\NewIndex.cshtml" />
+    <Content Include="Views\AppUserRegistration\Index.cshtml" />
     <None Include="Web.config.template">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

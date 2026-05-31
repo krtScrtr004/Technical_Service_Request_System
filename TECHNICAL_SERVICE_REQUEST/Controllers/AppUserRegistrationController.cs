@@ -210,14 +210,14 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 var sortColumn = Request["order[0][column]"];
                 var sortDirection = Request["order[0][dir]"];
 
-                int[] statusFilters = string.IsNullOrEmpty(Request["statusFilter"])
-                    ? Request["statusFilter"]
+                int[] statusFilters = !string.IsNullOrEmpty(Request["statusFilters"])
+                    ? Request["statusFilters"]
                         .Split(',')
                         .Select(int.Parse)
                         .ToArray()
                     : new int[] {};
-                var requestDateFilters = string.IsNullOrEmpty(Request["requestDateFilter"])
-                    ? Request["requestDateFilter"]
+                int[] requestDateFilters = !string.IsNullOrEmpty(Request["requestDateFilters"])
+                    ? Request["requestDateFilters"]
                         .Split(',')
                         .Select(int.Parse)
                         .ToArray()
@@ -254,28 +254,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply sorting
                 if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
                 {
-                    int columnIndex = int.Parse(sortColumn);
-                    switch (columnIndex)
-                    {
-                        case 1:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.LastName)
-                                : query.OrderByDescending(i => i.LastName);
-                            break;
-                        case 2:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.Email)
-                                : query.OrderByDescending(i => i.Email);
-                            break;
-                        case 3:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.RequestDate)
-                                : query.OrderByDescending(i => i.RequestDate);
-                            break;
-                        default:
-                            query = query.OrderByDescending(i => i.RequestDate); // Default sorting
-                            break;
-                    }
+                    query = this.ApplySorting(query, sortColumn, sortDirection);
                 }
                 else
                 {
@@ -368,7 +347,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             return query;
         }
 
-        private IQueryable<AppUserRegistration> ApplySorting(IQueryable<AppUserRegistration> query, int sortColumn, string sortDirection)
+        private IQueryable<AppUserRegistration> ApplySorting(IQueryable<AppUserRegistration> query, string sortColumn, string sortDirection)
         {
             int columnIndex = int.Parse(sortColumn);
             switch (columnIndex)
@@ -377,6 +356,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     query = sortDirection == "asc"
                         ? query.OrderBy(i => i.LastName)
                         : query.OrderByDescending(i => i.LastName);
+                    break;
                 case 2:
                     query = sortDirection == "asc"
                         ? query.OrderBy(i => i.Email)
@@ -390,7 +370,10 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 default:
                     query = query.OrderByDescending(i => i.RequestDate); // Default sorting
                     break;
+                   
             }
+
+            return query;
         }
         #endregion
 

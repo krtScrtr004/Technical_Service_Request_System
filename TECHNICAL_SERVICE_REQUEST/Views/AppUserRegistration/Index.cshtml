@@ -11,95 +11,108 @@
     <link rel="stylesheet" href="~/Content/App/AppUserRegistration/Index.css" type="text/css" />
 }
 
-<section class="container registration-index-page flex-row flex-child-center-v">
-    <div class="panel panel-default">
+<section class="container table-filter-container registration-index-page flex-row flex-child-center-v">
+    @* Filters Section *@
+    <!-- Hamburger Button (appears on mobile) -->
+    <button class="filter-hamburger-btn" type="button">
+        <i class="glyphicon glyphicon-filter"></i>
+        Filter
+    </button>
 
-        <section class="panel-heading">
-            <strong>
-                Registration Requests
-            </strong>
-        </section>
+    <!-- Backdrop (appears on mobile when sidebar is open) -->
+    <div class="filter-backdrop"></div>
 
-        <section class="panel-body">
-            <section class="filter-selection-container">
-                @* Status Filter *@
-                <div class="filter-selection">
-                    <label for="status_filter">Status:</label>
-                    <select id="status_filter" class="form-control">
-                        <option value="0" selected>
-                            All
-                        </option>
-                        <option value="1">
-                            Pending
-                        </option>
-                        <option value="2">
-                            Approved
-                        </option>
-                        <option value="3">
-                            Denied
-                        </option>
-                    </select>
-                </div>
+    <aside class="filter-checkbox-aside">
+        @{
+            var statusEntries = new Dictionary<int, string> {
+                 { 1, "Pending" },
+                 { 2, "Approved" },
+                 { 3, "Denied" }
+            };
 
-                @* Request Date Filter *@
-                <div class="filter-selection">
-                    <label for="request_date_filter">Request Date:</label>
-                    <select id="request_date_filter" class="form-control">
-                        <option value="0" selected>All</option>
-                        <optgroup label="Request Date">
-                            <option value="1">
-                                Today
-                            </option>
-                            <option value="2">
-                                This Week
-                            </option>
-                            <option value="3">
-                                This Month
-                            </option>
-                            <option value="4">
-                                This Year
-                            </option>
-                        </optgroup>
-                    </select>
-                </div>
-            </section>
+            var requestDateEntries = new Dictionary<int, string> {
+                { 1, "Today" },
+                { 2, "This Week" },
+                { 3, "This Month" },
+                { 4, "This Year" }
 
-            <div class="table-responsive">
-                <table id="registration_table" class="table table-bordered table-hover tablesort">
-                    <thead>
-                        <tr>
-                            <th></th>
-                            <th>
-                                Full Name
-                            </th>
+            };
+        }
 
-                            <th>
-                                Email
-                            </th>
-
-                            <th>
-                                Date Requested
-                            </th>
-
-                            <th>
-                                Status
-                            </th>
-
-                            <th>
-                                Actions
-                            </th>
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-                    </tbody>
-                </table>
+        @* Status Filters *@
+        <div class="status-filter-group filter-checkbox-group">
+            <h3 class="title">
+                <i class="glyphicon glyphicon-record"></i>
+                Status
+            </h3>
+            <div class="entries-container">
+                @foreach (var entry in statusEntries)
+                {
+                    var id = $"{entry.Key}_{entry.Value}";
+                    <div class="filter-checkbox-entry">
+                        <input type="checkbox" id="@id" name="status[]" value="@entry.Key" />
+                        <label for="@id">@entry.Value</label>
+                    </div>
+                }
             </div>
 
-        </section>
+            <button type="button" class="clear-filter-button unset-button"><em>Clear filter...</em></button>
+        </div>
 
-    </div>
+        @* Request Date Filters *@
+        <div class="request-date-filter-group filter-checkbox-group">
+            <h3 class="title">
+                <i class="glyphicon glyphicon-calendar"></i>
+                Request Date
+            </h3>
+            <div class="entries-container">
+                @foreach (var entry in requestDateEntries)
+                {
+                    var id = $"{entry.Key}_{entry.Value}";
+                    <div class="filter-checkbox-entry">
+                        <input type="checkbox" id="@id" name="request_date[]" value="@entry.Key" />
+                        <label for="@id">@entry.Value</label>
+                    </div>
+                }
+            </div>
+
+            <button type="button" class="clear-filter-button unset-button"><em>Clear filter...</em></button>
+        </div>
+    </aside>
+
+    <section class="table-responsive">
+        <table id="registration_table" class="table table-bordered table-hover tablesort">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>
+                        Full Name
+                    </th>
+
+                    <th>
+                        Email
+                    </th>
+
+                    <th>
+                        Date Requested
+                    </th>
+
+                    <th>
+                        Status
+                    </th>
+
+                    <th>
+                        Actions
+                    </th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+            </tbody>
+        </table>
+    </section>
+
 </section>
 
 @section Scripts{
@@ -108,5 +121,6 @@
         const requestUrl = "@Url.Action("GetRegistrationRequests", "Registration")";
     </script>
 
+    <script src="~/Scripts/App/ToggleFilterCheckboxContainer.js" defer></script>
     <script src="~/Scripts/App/AppUserRegistration/InitializeListingDataTable.js" defer></script>
 }

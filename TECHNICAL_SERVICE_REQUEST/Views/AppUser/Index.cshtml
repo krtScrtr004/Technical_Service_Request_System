@@ -17,9 +17,12 @@
     <!-- Backdrop (appears on mobile when sidebar is open) -->
     <div class="filter-backdrop"></div>
 
-    <aside class="filter-checkbox-aside flex-1">
+    <aside class="filter-checkbox-aside">
         <div class="role-type-filter-group filter-checkbox-group">
-            <h3 class="title">Role Type</h3>
+            <h3 class="title">
+                <i class="glyphicon glyphicon-lock"></i>
+                Role Type
+            </h3>
             @{
                 var entries = new Dictionary<int, string> {
                         { AppUserRoleEnum.ADMIN, AppUserRoleEnum.DisplayName(AppUserRoleEnum.ADMIN) },
