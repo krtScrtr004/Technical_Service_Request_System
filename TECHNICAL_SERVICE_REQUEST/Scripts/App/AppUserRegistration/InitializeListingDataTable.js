@@ -1,10 +1,62 @@
 ﻿$(document).ready(function () {
+    let isLoading = false;
+
     const selectedStatusFilters = new Set();
     const selectedRequestDateFilters = new Set();
 
     $.fn.dataTable.ext.pager.numbers_length = 5;
 
-    var table = $("#registration_table").DataTable({
+    function bindFilterGroup(className, setName) {
+        $(`.${className} .entries-container`).on("click", ".filter-checkbox-entry", function () {
+            const checkbox = $(this).children("input");
+            if (isLoading || checkbox.length !== 1) {
+                if (checkbox.length === 1) {
+                    console.warn("Request is still ongoing");
+                    checkbox[0].prop("checked", false);
+                }
+                return;
+            }
+
+            isLoading = true;
+
+            try {
+                const val = checkbox.val();
+
+                if (checkbox.is(":checked")) {
+                    setName.add(val);
+                } else {
+                    setName.delete(val);
+                }
+
+                $table.ajax.reload();
+            }
+            finally {
+                isLoading = false;
+            }
+        });
+
+        $(`.${className} .clear-filter-button`).on("click", function () {
+            if (isLoading) {
+                return;
+            }
+
+            isLoading = true;
+
+            try {
+                setName.clear();
+                $table.ajax.reload();
+
+                $(`.${className} .filter-checkbox-entry`).each(function (idx, el) {
+                    $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+                });
+            }
+            finally {
+                isLoading = false;
+            }
+        });
+    }
+
+    var $table = $("#registration_table").DataTable({
         processing: true,
         serverSide: true,
         responsive: {
@@ -33,12 +85,12 @@
             }
         },
         columns: [
-              {
+            {
                 data: null,
                 name: "",
                 orderable: false,
                 className: "dtr-control all",
-                render: function(data, type, row) {
+                render: function (data, type, row) {
                     return "";
                 }
             },
@@ -110,7 +162,7 @@
         searching: true
     });
 
-    table.on("draw.dt", function () {
+    $table.on("draw.dt", function () {
         var $rows = $("#registration_table tbody tr");
         var maxH = 0;
 
@@ -122,68 +174,15 @@
         $rows.height(maxH);
     });
 
-    // Add / remove status filters
-    $(".status-filter-group .entries-container").on("click", ".filter-checkbox-entry", function (e) {
-        const checkbox = $(this).children("input");
-        if (checkbox.length !== 1) {
-            return;
-        }
-
-        const val = checkbox.val();
-        if (checkbox.is(":checked")) {
-            selectedStatusFilters.add(val);    
-        } else {
-            selectedStatusFilters.delete(val); 
-        }
-
-        table.ajax.reload();
-    })
-
-    // Clear role type filter
-    $(".status-filter-group .clear-filter-button").on("click", function () {
-        selectedStatusFilters.clear();
-        table.ajax.reload();
-
-        // Uncheck boxes
-        $(".status-filter-group .filter-checkbox-entry").each(function (idx, el) {
-            $(el).children("input[type=\"checkbox\"]").prop("checked", false);
-        })
-    })
-
-    // Add / remove request date filters
-    $(".request-date-filter-group .entries-container").on("click", ".filter-checkbox-entry", function (e) {
-        const checkbox = $(this).children("input");
-        if (checkbox.length !== 1) {
-            return;
-        }
-
-        const val = checkbox.val();
-        if (checkbox.is(":checked")) {
-            selectedRequestDateFilters.add(val);
-        } else {
-            selectedRequestDateFilters.delete(val);
-        }
-
-        table.ajax.reload();
-    })
-
-    // Clear role type filter
-    $(".request-date-filter-group .clear-filter-button").on("click", function () {
-        selectedRequestDateFilters.clear();
-        table.ajax.reload();
-
-        // Uncheck boxes
-        $(".request-date-filter-group .filter-checkbox-entry").each(function (idx, el) {
-            $(el).children("input[type=\"checkbox\"]").prop("checked", false);
-        })
-    })
+    bindFilterGroup("status-filter-group", selectedStatusFilters);
+    bindFilterGroup("request-date-filter-group", selectedRequestDateFilters);
 
     // Setup SignalR connection
     var hub = $.connection.appUserRegistrationHub;
 
     // Listen for new request notifications
     hub.client.refreshAppUserRequestList = function () {
-        table.ajax.reload(null, false); // false keeps current page
+        $table.ajax.reload(null, false); // false keeps current page
     };
 
     // Start the SignalR connection

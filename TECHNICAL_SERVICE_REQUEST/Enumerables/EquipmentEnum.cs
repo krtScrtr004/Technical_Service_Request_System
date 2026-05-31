@@ -503,6 +503,52 @@ namespace TECHNICAL_SERVICE_REQUEST.Enumerables
 
             return equipmentTypeOptions;
         }
+
+        public static Dictionary<int, string> GetDictionary()
+        {
+            var dict = new Dictionary<int, string>();
+            foreach (var id in GetComputingDeviceIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            foreach (var id in GetInputDeviceIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            foreach (var id in GetOutputDeviceIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            foreach (var id in GetNetworkConnectivityIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            foreach (var id in GetStorageDeviceIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            foreach (var id in GetPowerElectricalIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            foreach (var id in GetCommunicationDeviceIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            foreach (var id in GetSecurityEquipmentIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            foreach (var id in GetPeripheralsAccessoryIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            foreach (var id in GetServerRoomDataCenterIds())
+            {
+                dict[id] = DisplayName(id);
+            }
+            return dict;
+        }
     }
 
     public static class EquipmentStatusEnum
@@ -553,6 +599,17 @@ namespace TECHNICAL_SERVICE_REQUEST.Enumerables
                 new SelectListItem { Value = UNDER_REPAIR.ToString(), Text = DisplayName(UNDER_REPAIR) },
                 new SelectListItem { Value = INACTIVE.ToString(), Text = DisplayName(INACTIVE) },
                 new SelectListItem { Value = FOR_DISPOSAL.ToString(), Text = DisplayName(FOR_DISPOSAL) }
+            };
+        }
+
+        public static Dictionary<int, string> GetDictionary()
+        {
+            return new Dictionary<int, string>
+            {
+                { OPERATIONAL, DisplayName(OPERATIONAL) },
+                { UNDER_REPAIR, DisplayName(UNDER_REPAIR) },
+                { INACTIVE, DisplayName(INACTIVE) },
+                { FOR_DISPOSAL, DisplayName(FOR_DISPOSAL) }
             };
         }
     }

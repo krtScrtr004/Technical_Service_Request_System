@@ -3,7 +3,7 @@
 
     $.fn.dataTable.ext.pager.numbers_length = 5;
 
-    var table = $("#user_table").DataTable({
+    var $table = $("#user_table").DataTable({
         processing: true,
         serverSide: true,
         responsive: {
@@ -109,13 +109,13 @@
             selectedRoleTypes.delete(val); // remove when unchecked
         }
 
-        table.ajax.reload();
+        $table.ajax.reload();
     })
 
     // Clear role type filter
     $(".role-type-filter-group .clear-filter-button").on("click", function () {
         selectedRoleTypes.clear();
-        table.ajax.reload();
+        $table.ajax.reload();
 
         // Uncheck boxes
         $(".role-type-filter-group .filter-checkbox-entry").each(function (idx, el) {
@@ -128,7 +128,7 @@
 
     // Listen for new request notifications
     hub.client.refreshAppUserList = function () {
-        table.ajax.reload(null, false); // false keeps current page
+        $table.ajax.reload(null, false); // false keeps current page
     };
 
     // Start the SignalR connection
