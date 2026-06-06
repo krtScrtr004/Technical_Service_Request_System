@@ -16,6 +16,14 @@
     <link rel="stylesheet" href="~/Content/App/Equipment/CreateEditForm.css" type="text/css" />
 }
 
+@if (!isStandard)
+{
+    @Html.Partial(
+        "~/Views/Equipment/Partial/_CreateEntryModal.cshtml",
+        new EquipmentFormViewModel()
+    )
+}
+
 <section class="container table-filter-container equipment-index-page flex-row flex-child-center-v">
     @* Filters Section *@
 
@@ -77,15 +85,10 @@
         </div>
     </aside>
 
-    <section class="flex-col flex-1">
+    <section class="main-content flex-col flex-1">
         @if (!isStandard)
         {
-            <section class="create-new-entry-container flex-row">
-                @Html.Partial(
-                         "~/Views/Equipment/Partial/_CreateEntryModal.cshtml",
-                         new EquipmentFormViewModel()
-                     )
-
+            <section class="create-new-entry-container flex-row-reverse">
                 <button id="create_equipment_entry_button"
                         class="btn btn-info"
                         type="button"

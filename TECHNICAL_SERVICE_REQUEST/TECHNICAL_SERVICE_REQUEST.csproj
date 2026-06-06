@@ -403,6 +403,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\App\Account\Login.css" />
+    <Content Include="Content\App\component.css" />
     <Content Include="Content\App\override.css" />
     <Content Include="Content\App\Dashboard\Index.css" />
     <Content Include="Content\App\Equipment\CreateEditForm.css" />
@@ -3352,7 +3353,6 @@
     <None Include="Scripts\jquery-3.3.1.intellisense.js" />
     <None Include="Scripts\jquery-3.3.1-vsdoc.js" />
     <Content Include="Scripts\App\ToggleFilterCheckboxContainer.js" />
-    <Content Include="Scripts\App\ToggleLoadingCue.js" />
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\DataTables\autoFill.bootstrap.js" />

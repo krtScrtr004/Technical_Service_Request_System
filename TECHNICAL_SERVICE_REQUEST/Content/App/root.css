@@ -47,8 +47,13 @@ html,
 body {
     width: 100%;
     min-height: 100vh;
-    height: fit-content;
+    height: 100%;
 }
+
+    body.flex-col {
+        height: 100vh;
+        overflow: hidden; /* prevent whole page/body scrolling */
+    }
 
 header .container-fluid {
     padding-left: 30px;
@@ -61,88 +66,88 @@ header {
     z-index: 100;
 }
 
-header,
-header .navbar {
-    border-radius: 0;
-    margin-bottom: 0;
-}
-
-    header li,
-    header .navbar li {
-        background: var(--primary);
+    header,
+    header .navbar {
+        border-radius: 0;
+        margin-bottom: 0;
     }
 
-    header a,
-    header .navbar a {
-        color: var(--default);
-    }
+        header li,
+        header .navbar li {
+            background: var(--primary);
+        }
 
-    header .nav a:hover,
-    header .nav a:active,
-    header .nav a:focus,
-    header .nav a:focus-visible,
-    header .nav a:focus-within,
-    header .nav .open > a,
-    header .nav .open > a:hover,
-    header .nav .open > a:focus {
-        background: rgba(0, 0, 0, 0.3) !important;
-        color: #f3f3f3 !important;
-    }
+        header a,
+        header .navbar a {
+            color: var(--default);
+        }
 
-    header .nav .dropdown-menu {
-        background: var(--primary);
-    }
+        header .nav a:hover,
+        header .nav a:active,
+        header .nav a:focus,
+        header .nav a:focus-visible,
+        header .nav a:focus-within,
+        header .nav .open > a,
+        header .nav .open > a:hover,
+        header .nav .open > a:focus {
+            background: rgba(0, 0, 0, 0.3) !important;
+            color: #f3f3f3 !important;
+        }
 
-    header .glyphicon {
-        height: 16px !important;
-        font-size: 16px !important;
-    }
+        header .nav .dropdown-menu {
+            background: var(--primary);
+        }
 
-    header .navbar-brand.brand-link {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
+        header .glyphicon {
+            height: 16px !important;
+            font-size: 16px !important;
+        }
 
-    header .navbar-brand .brand-text {
-        margin: 0;
-        font-size: 2.5rem;
-        letter-spacing: 0.3rem;
-        font-family: var(--logo-text-font);
-        font-weight: 900;
-    }
+        header .navbar-brand.brand-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
-    header .notification {
-        position: relative;
-        display: inline-block;
-        font-size: 1.8rem;
-        line-height: 1;
-    }
+        header .navbar-brand .brand-text {
+            margin: 0;
+            font-size: 2.5rem;
+            letter-spacing: 0.3rem;
+            font-family: var(--logo-text-font);
+            font-weight: 900;
+        }
 
-        header .notification .notification-icon {
+        header .notification {
+            position: relative;
             display: inline-block;
+            font-size: 1.8rem;
+            line-height: 1;
         }
 
-        header .notification .notification-mobile-label {
-            margin-left: 0;
-            font-size: 1.2rem;
-            vertical-align: middle;
-        }
+            header .notification .notification-icon {
+                display: inline-block;
+            }
 
-        header .notification #notification_badge {
-            background-color: var(--danger);
-            color: #ffffff;
-            position: absolute;
-            top: 8px;
-            right: -2px;
-            min-width: 18px;
-            height: 18px;
-            padding: 0 5px;
-            border-radius: 999px;
-            font-size: 9px;
-            line-height: 18px;
-            text-align: center;
-        }
+            header .notification .notification-mobile-label {
+                margin-left: 0;
+                font-size: 1.2rem;
+                vertical-align: middle;
+            }
+
+            header .notification #notification_badge {
+                background-color: var(--danger);
+                color: #ffffff;
+                position: absolute;
+                top: 8px;
+                right: -2px;
+                min-width: 18px;
+                height: 18px;
+                padding: 0 5px;
+                border-radius: 999px;
+                font-size: 9px;
+                line-height: 18px;
+                text-align: center;
+            }
 
 main {
     height: 100%;
@@ -151,6 +156,13 @@ main {
     margin: 0;
     padding: var(--space);
 }
+
+    main.app-main-scroll {
+        flex: 1 1 auto;
+        min-height: 0; /* important for flex children to allow overflow */
+        overflow-y: auto; /* only main scrolls */
+        overflow-x: hidden;
+    }
 
     main > section {
         min-height: calc(100vh - 150px);
@@ -163,6 +175,10 @@ textarea {
 hr {
     border: none;
     height: 1px;
+}
+
+footer hr {
+    background-color: rgba(0, 0, 0, 0.1);
 }
 
 @media (max-width: 767px) {
