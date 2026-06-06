@@ -16,7 +16,7 @@
     // Asset Tag / Model
     const assetTagContainer = $(".asset-tag");
     const modelContainer = $(".model");
-    if (assetTagContainer.length === 0 || equipmentModelContainer.length === 0) {
+    if (assetTagContainer.length === 0 || modelContainer.length === 0) {
         console.warn("Asset tag or equipment model container not found");
     } else {
         hub.client.refreshEquipmentAssetTag = function (id, assetTag) {
