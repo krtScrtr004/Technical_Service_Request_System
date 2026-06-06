@@ -550,7 +550,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply sorting
                 if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
                 {
-                    query = this.ApplySorting(query, sortColumn, sortDirection);
+                    query = this.ApplySorting(query, Convert.ToInt32(sortColumn), sortDirection);
                 }
                 else
                 {
@@ -770,35 +770,35 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             );
         }
 
-        private IQueryable<Request> ApplySorting(IQueryable<Request> query, string sortColumn, string sortDirection)
+        private IQueryable<Request> ApplySorting(IQueryable<Request> query, int sortColumn, string sortDirection)
         {
-            if (string.IsNullOrEmpty(sortColumn) || string.IsNullOrEmpty(sortDirection))
+            if (string.IsNullOrEmpty(sortDirection))
             {
                 return query.OrderByDescending(t => t.DateRequest);
             }
             switch (sortColumn)
             {
-                case "1": // Reference Code
+                case 1: // Reference Code
                     query = sortDirection == "asc"
                         ? query.OrderBy(t => t.ReferenceCode)
                         : query.OrderByDescending(t => t.ReferenceCode);
                     break;
-                case "2": // Client Name
+                case 2: // Client Name
                     query = sortDirection == "asc"
                         ? query.OrderBy(t => t.Client.LastName)
                         : query.OrderByDescending(t => t.Client.LastName);
                     break;
-                case "3": // Service Type
+                case 3: // Service Type
                     query = sortDirection == "asc"
                         ? query.OrderBy(t => t.Type.Name)
                         : query.OrderByDescending(t => t.Type.Name);
                     break;
-                case "4": // Status
+                case 4: // Status
                     query = sortDirection == "asc"
                         ? query.OrderBy(t => t.Status.Name)
                         : query.OrderByDescending(t => t.Status.Name);
                     break;
-                case "5": // Date Requested
+                case 6: // Date Requested
                     query = sortDirection == "asc"
                         ? query.OrderBy(t => t.DateRequest)
                         : query.OrderByDescending(t => t.DateRequest);

@@ -247,7 +247,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         if (inactiveStatusIds.Contains(equipmentFormViewModel.StatusId))
                         {
                             // If status is being changed to an inactive status, check if it's currently under repair. If it is, prevent the update and show an error message.
-                            var isUnderRepair = equipment.StatusId.HasValue && 
+                            var isUnderRepair = equipment.StatusId.HasValue &&
                                 equipment.StatusId.Value == (int)EquipmentStatusEnum.UNDER_REPAIR;
                             if (isUnderRepair)
                             {
@@ -485,61 +485,33 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 int skip = start != null ? Convert.ToInt32(start) : 0;
                 int recordsTotal = 0;
 
-                var statusFilter = Request["statusFilter"];
-                var typeFilter = Request["typeFilter"];
+                int[] statusFilters = !string.IsNullOrEmpty(Request["statusFilters"])
+                    ? Request["statusFilters"]
+                        .Split(',')
+                        .Select(int.Parse)
+                        .ToArray()
+                    : new int[] { };
+                int[] typeFilters = !string.IsNullOrEmpty(Request["typeFilters"])
+                    ? Request["typeFilters"]
+                        .Split(',')
+                        .Select(int.Parse)
+                        .ToArray()
+                    : new int[] { };
 
 
-                IQueryable<Equipment> query = null;
+                IQueryable<Equipment> query = _db.Equipments.AsQueryable();
+                this.ApplyFilterBasedOnCurrentUserRole(query, associatedUser.Id, associatedUser.Role.Id);
 
-                var isStandardUser = AppUserRoleEnum.IsStandard(associatedUser.RoleId);
-                if (isStandardUser)
+                // Apply Type filter
+                if (typeFilters.Length > 0 && typeFilters[0] > 0)
                 {
-                    // Fetch only equipments associated with user requests
-                    query = _db.Requests
-                        .Include(r => r.Equipment)
-                        .Include(r => r.Equipment.Type)
-                        .Include(r => r.Equipment.Status)
-                        .Where(r =>
-                            r.ClientId == associatedUser.Id &&
-                            r.Equipment != null
-                        )
-                        .Select(r => r.Equipment)
-                        .GroupBy(e => e.AssetTag)
-                        .Select(g => g.FirstOrDefault())
-                        .AsQueryable();
-                }
-                else
-                {
-                    query = _db.Equipments
-                        .Include(e => e.Type)
-                        .Include(e => e.Status)
-                        .AsQueryable();
+                    query = this.ApplyTypeFilter(query, typeFilters);
                 }
 
-                // Apply status filter
-                if (!string.IsNullOrEmpty(statusFilter))
+                // Apply Status filter
+                if (statusFilters.Length > 0 && statusFilters[0] > 0)
                 {
-                    if (int.TryParse(statusFilter, out int statusIntValue) && statusIntValue > 0)
-                    {
-                        query = query.Where(e =>
-                                e.StatusId.HasValue &&
-                                e.StatusId.Value == statusIntValue
-                            )
-                            .AsQueryable();
-                    }
-                }
-
-                // Apply type filter
-                if (!string.IsNullOrEmpty(typeFilter))
-                {
-                    if (int.TryParse(typeFilter, out int typeIntValue) && typeIntValue > 0)
-                    {
-                        query = query.Where(e =>
-                                e.TypeId.HasValue &&
-                                e.TypeId.Value == typeIntValue
-                            )
-                            .AsQueryable();
-                    }
+                    query = this.ApplyStatusFilter(query, statusFilters);
                 }
 
                 // Get filtered count
@@ -559,38 +531,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply sorting
                 if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
                 {
-                    int columnIndex = Convert.ToInt32(sortColumn);
-                    switch (columnIndex)
-                    {
-                        case 1:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(e => e.AssetTag)
-                                : query.OrderByDescending(e => e.AssetTag);
-                            break;
-                        case 2:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(e => e.Model)
-                                : query.OrderByDescending(e => e.Model);
-                            break;
-                        case 3:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(e => e.Type.Name)
-                                : query.OrderByDescending(e => e.Type.Name);
-                            break;
-                        case 4:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(e => e.Status.Name)
-                                : query.OrderByDescending(e => e.Status.Name);
-                            break;
-                        case 5:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(e => e.RepairCount)
-                                : query.OrderByDescending(e => e.RepairCount);
-                            break;
-                        default:
-                            query = query.OrderBy(e => e.Id);
-                            break;
-                    }
+                    this.ApplySorting(query, Convert.ToInt32(sortColumn), sortDirection);
                 }
                 else
                 {
@@ -633,6 +574,101 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 Log.Error(ex, "Error fetching equipment data for user ID {UserId}", Request["userId"]);
                 return Json(new { error = ex.Message }, JsonRequestBehavior.AllowGet);
             }
+        }
+
+        private IQueryable<Equipment> ApplyFilterBasedOnCurrentUserRole(IQueryable<Equipment> query, int currentUserId, int currentUserRoleId)
+        {
+            var isStandardUser = AppUserRoleEnum.IsStandard(currentUserRoleId);
+            if (isStandardUser)
+            {
+                // Fetch only equipments associated with user requests
+                query = _db.Requests
+                    .Include(r => r.Equipment)
+                    .Include(r => r.Equipment.Type)
+                    .Include(r => r.Equipment.Status)
+                    .Where(r =>
+                        r.ClientId == currentUserId &&
+                        r.Equipment != null
+                    )
+                    .Select(r => r.Equipment)
+                    .GroupBy(e => e.AssetTag)
+                    .Select(g => g.FirstOrDefault())
+                    .AsQueryable();
+            }
+            else
+            {
+                query = _db.Equipments
+                    .Include(e => e.Type)
+                    .Include(e => e.Status)
+                    .AsQueryable();
+            }
+
+            return query;
+        }
+
+        private IQueryable<Equipment> ApplyStatusFilter(IQueryable<Equipment> query, int[] statuses)
+        {
+            if (query.Count() == 0)
+            {
+                return query;
+            }
+
+            query = query.Where(i => statuses.Contains(i.Status.Id));
+            return query;
+        }
+
+        private IQueryable<Equipment> ApplyTypeFilter(IQueryable<Equipment> query, int[] types)
+        {
+            if (query.Count() == 0)
+            {
+                return query;
+            }
+
+            var includeOthers = types.Contains(100);
+            query = query.Where(i => types.Contains(i.Type.Id));
+
+            return query;
+        }
+
+        private IQueryable<Equipment> ApplySorting(IQueryable<Equipment> query, int sortColumn, string sortDirection)
+        {
+            if (string.IsNullOrEmpty(sortDirection))
+            {
+                return query = query.OrderBy(e => e.Id);
+            }
+
+            switch (sortColumn)
+            {
+                case 1:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(e => e.AssetTag)
+                        : query.OrderByDescending(e => e.AssetTag);
+                    break;
+                case 2:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(e => e.Model)
+                        : query.OrderByDescending(e => e.Model);
+                    break;
+                case 3:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(e => e.Type.Name)
+                        : query.OrderByDescending(e => e.Type.Name);
+                    break;
+                case 4:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(e => e.Status.Name)
+                        : query.OrderByDescending(e => e.Status.Name);
+                    break;
+                case 5:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(e => e.RepairCount)
+                        : query.OrderByDescending(e => e.RepairCount);
+                    break;
+                default:
+                    query = query.OrderBy(e => e.Id);
+                    break;
+            }
+            return query;
         }
 
         #endregion
