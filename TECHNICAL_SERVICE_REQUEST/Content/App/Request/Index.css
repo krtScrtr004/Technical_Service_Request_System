@@ -67,12 +67,6 @@
         }
 }
 
-@media (min-width: 768px) {
-    #technical_request_table {
-        min-width: 860px;
-    }
-}
-
 @media (max-width: 767px) {
     .tsr-index-page {
         padding-left: 0;

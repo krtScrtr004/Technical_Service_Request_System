@@ -127,7 +127,7 @@
             },
             {
                 data: null,
-                orderable: false,
+                name: "LastName",
                 className: "client-info",
                 render: function (data, type, row) {
                     var fullName = row.FirstName + ' ';
@@ -139,16 +139,7 @@
                         fullName += ' ' + row.ExtensionName
                     }
 
-                    return `<div class="flex-col">
-                                <section><strong>${fullName}</strong></section>
-                                <section class="client-sub-info flex-row">
-                                    <p class="contact-info single-line-ellipsis" title="${row.Email}">${row.Email}</p>
-                                    <span class="separator">|</span>
-                                    <p class="contact-info single-line-ellipsis" title="${row.ContactNumber}">${row.ContactNumber}</p>
-                                    <span class="separator">|</span>
-                                    <p class="single-line-ellipsis" title="${row.Office}">${row.Office}</p>
-                                </section>
-                            </div>`;
+                    return fullName;
                 }
             },
             {
@@ -195,7 +186,7 @@
         ],
         columnDefs: [
             { responsivePriority: 1, targets: [1, 2, 3] },
-            { responsivePriority: 100, targets: [4, 5, 6] }
+            { responsivePriority: 500, targets: [4, 5, 6] }
         ],
         order: [[5, 'desc']], // Sort by date requested descending
         pageLength: 10,

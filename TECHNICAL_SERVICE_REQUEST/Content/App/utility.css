@@ -133,8 +133,7 @@
         pointer-events: auto;
     }
 
-.table-filter-container > .table-responsive 
-{
+.table-filter-container > .table-responsive {
     height: 100%;
     width: 100%;
     position: sticky;
@@ -147,6 +146,7 @@
     }
 
     .filter-hamburger-btn {
+        width: fit-content;
         display: inline-block;
     }
 
@@ -189,6 +189,12 @@
 
     .filter-checkbox-aside .filter-group:first-child {
         margin-top: 40px;
+    }
+}
+
+@media (max-width: 640px) {
+    .filter-hamburger-btn {
+        width: 100%;
     }
 }
 
@@ -624,3 +630,6 @@ pl-0 {
 .shake {
     animation: shake 0.5s;
 }
+
+
+
