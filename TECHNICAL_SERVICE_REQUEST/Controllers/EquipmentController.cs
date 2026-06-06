@@ -531,7 +531,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply sorting
                 if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
                 {
-                    this.ApplySorting(query, Convert.ToInt32(sortColumn), sortDirection);
+                    query = this.ApplySorting(query, Convert.ToInt32(sortColumn), sortDirection);
                 }
                 else
                 {

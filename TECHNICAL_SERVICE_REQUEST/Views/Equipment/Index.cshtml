@@ -1,11 +1,13 @@
 ﻿@using TECHNICAL_SERVICE_REQUEST.Enumerables
 @using TECHNICAL_SERVICE_REQUEST.Core
 @using TECHNICAL_SERVICE_REQUEST.Models
+@using TECHNICAL_SERVICE_REQUEST.Services
 
 @{
     ViewBag.Title = "List";
     var currentUser = ViewBag.CurrentUser as AppUserSession;
     var isStandard = AppUserRoleEnum.IsStandard(currentUser.RoleId);
+
 }
 
 @section Styles
@@ -14,95 +16,120 @@
     <link rel="stylesheet" href="~/Content/App/Equipment/CreateEditForm.css" type="text/css" />
 }
 
-<section class="container equipment-index-page flex-row flex-child-center-v">
-    <div class="panel panel-default">
+<section class="container table-filter-container equipment-index-page flex-row flex-child-center-v">
+    @* Filters Section *@
 
-        <section class="panel-heading">
-            <strong>
-                Equipments
-            </strong>
-        </section>
+    <!-- Hamburger Button (appears on mobile) -->
+    <button class="filter-hamburger-btn" type="button">
+        <i class="glyphicon glyphicon-filter"></i>
+        Filter
+    </button>
 
-        <section class="panel-body">
-            <section class="filter-button-container flex-row @(isStandard ? "flex-row-reverse" : "flex-space-between")">
-                @if (!isStandard)
+    <!-- Backdrop (appears on mobile when sidebar is open) -->
+    <div class="filter-backdrop"></div>
+
+    <aside class="filter-checkbox-aside">
+        @{
+            var typeEntries = EquipmentTypeEnum.GetDictionary();
+            var statusEntries = EquipmentStatusEnum.GetDictionary();
+        }
+
+        @* Type Filters *@
+        <div class="type-filter-group filter-checkbox-group">
+            <h3 class="title">
+                <i class="glyphicon glyphicon-list-alt"></i>
+                Type
+            </h3>
+
+            <div class="entries-container">
+                @foreach (var entry in typeEntries)
                 {
-                    <section>
-                        @Html.Partial(
-                                 "~/Views/Equipment/Partial/_CreateEntryModal.cshtml",
-                                 new EquipmentFormViewModel()
-                             )
-
-                        <button id="create_equipment_entry_button"
-                                class="btn btn-info"
-                                type="button"
-                                data-toggle="modal"
-                                data-target="#create_equipment_entry_modal">
-                            <i class="glyphicon glyphicon-plus"></i>
-                            Create New Entry
-                        </button>
-                    </section>
+                    var id = $"{entry.Key}_{entry.Value}";
+                    <div class="filter-checkbox-entry">
+                        <input type="checkbox" id="@id" name="type[]" value="@entry.Key" />
+                        <label for="@id">@entry.Value</label>
+                    </div>
                 }
-
-                <section class="filter-selection-container">
-                    @* Status Filter *@
-                    <div class="filter-selection">
-                        <label for="status_filter">Status:</label>
-                        @Html.DropDownList(
-                            "status_filter",
-                            EquipmentStatusEnum.GetSelectListItems(),
-                            "All"
-                        )
-                    </div>
-
-                    @* Type Filter *@
-                    <div class="filter-selection">
-                        <label for="type_filter">Type:</label>
-                        @Html.DropDownList(
-                            "type_filter",
-                            EquipmentTypeEnum.GetSelectListItems(),
-                            "All"
-                       )
-                    </div>
-                </section>
-            </section>
-
-            <div class="table-responsive">
-                <table id="equipment_table" class="tablesort table table-striped table-bordered">
-
-                    <thead>
-                        <tr>
-                            <th></th>
-                            <th class="asset-tag">
-                                Asset Tag
-                            </th>
-                            <th class="model">
-                                Model Name
-                            </th>
-                            <th class="type">
-                                Type
-                            </th>
-                            <th class="status">
-                                Status
-                            </th>
-                            <th class="repair-count">
-                                Repair Count
-                            </th>
-                            <th>
-                                Actions
-                            </th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                    </tbody>
-
-                </table>
             </div>
+
+            <button type="button" class="clear-filter-button unset-button"><em>Clear filter...</em></button>
+        </div>
+
+        @* Status Filters *@
+        <div class="status-filter-group filter-checkbox-group">
+            <h3 class="title">
+                <i class="glyphicon glyphicon-record"></i>
+                Status
+            </h3>
+
+            <div class="entries-container">
+                @foreach (var entry in statusEntries)
+                {
+                    var id = $"{entry.Key}_{entry.Value}";
+                    <div class="filter-checkbox-entry">
+                        <input type="checkbox" id="@id" name="status[]" value="@entry.Key" />
+                        <label for="@id">@entry.Value</label>
+                    </div>
+                }
+            </div>
+
+            <button type="button" class="clear-filter-button unset-button"><em>Clear filter...</em></button>
+        </div>
+    </aside>
+
+    <section class="flex-col flex-1">
+        @if (!isStandard)
+        {
+            <section class="create-new-entry-container flex-row">
+                @Html.Partial(
+                         "~/Views/Equipment/Partial/_CreateEntryModal.cshtml",
+                         new EquipmentFormViewModel()
+                     )
+
+                <button id="create_equipment_entry_button"
+                        class="btn btn-info"
+                        type="button"
+                        data-toggle="modal"
+                        data-target="#create_equipment_entry_modal">
+                    <i class="glyphicon glyphicon-plus"></i>
+                    Create New Entry
+                </button>
+            </section>
+        }
+
+        <section class="table-responsive">
+            <table id="equipment_table" class="tablesort table table-striped table-bordered">
+
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th class="asset-tag">
+                            Asset Tag
+                        </th>
+                        <th class="model">
+                            Model Name
+                        </th>
+                        <th class="type">
+                            Type
+                        </th>
+                        <th class="status">
+                            Status
+                        </th>
+                        <th class="repair-count">
+                            Repair Count
+                        </th>
+                        <th>
+                            Actions
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                </tbody>
+
+            </table>
         </section>
-
-    </div>
-
+    </section>
 </section>
 
 @section Scripts {
@@ -111,8 +138,6 @@
         const requestUrl = "@Url.Action("GetEquipments", "Equipment")";
     </script>
 
+    <script src="~/Scripts/App/ToggleFilterCheckboxContainer.js" defer></script>
     <script src="~/Scripts/App/Equipment/InitializeListingDataTable.js" defer></script>
 }
-
-
-

@@ -405,10 +405,6 @@ table.table-bordered {
         border: 1px solid #B9C1C2 !important;
     }
 
-.dataTables_wrapper {
-    padding: var(--space);
-}
-
     .dataTables_wrapper table.dataTable {
         width: 100% !important;
         border-collapse: collapse !important;
