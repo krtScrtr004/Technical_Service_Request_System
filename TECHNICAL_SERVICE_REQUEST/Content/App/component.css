@@ -40,11 +40,11 @@
             color: rgba(0, 0, 0, 0.7);
         }
 
-        .filter-checkbox-aside .clear-filter-button {
-            cursor: pointer;
-            margin: 5px 0;
-            border-bottom: 1px solid transparent;
-        }
+    .filter-checkbox-aside .clear-filter-button {
+        cursor: pointer;
+        margin: 5px 0;
+        border-bottom: 1px solid transparent;
+    }
 
         .filter-checkbox-aside .clear-filter-button:hover {
             border-bottom: 1px solid #808080;
