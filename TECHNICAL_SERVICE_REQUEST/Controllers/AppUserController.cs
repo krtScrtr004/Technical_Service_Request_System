@@ -426,36 +426,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
 
         [Route("Deactivate/{id}")]
         [Authorize2]
-        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
-        public ActionResult Deactivate(int id)
-        {
-            if (id < 1)
-            {
-                throw new HttpException(403, "Forbidden");
-            }
-
-            var user = _db.AppUsers.Find(id);
-            if (user == null)
-            {
-                throw new HttpException(404, "Not found");
-            }
-
-            try
-            {
-                return View(new AppUserDeactivationViewModel
-                {
-                    User = user
-                });
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, $"An error occured while loading account deactivation page: {ex.Message}");
-                return View("Error", "Error");
-            }
-        }
-
-        [Route("Deactivate/{id}")]
-        [Authorize2]
         [HttpPost]
         [ValidateAntiForgeryToken]
         [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
@@ -503,8 +473,12 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         return RedirectToAction("Details", new { id = id });
                     }
 
+                    var DEACTIVATION_REMARKS_DEFAULT = "Deactivated by " + currentUser.FirstName + " " + currentUser.LastName;
+
                     user.IsActive = false;
-                    user.DeactivatedRemarks = "Deactivated by " + currentUser.FirstName + " " + currentUser.LastName;
+                    user.DeactivatedRemarks = !string.IsNullOrEmpty(deactivation.Remark.Trim()) 
+                        ? deactivation.Remark.Trim()
+                        : DEACTIVATION_REMARKS_DEFAULT;
                     user.DeactivatedById = currentUser.Id;
 
                     _db.Entry(user).State = EntityState.Modified;

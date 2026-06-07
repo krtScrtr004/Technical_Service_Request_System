@@ -118,7 +118,13 @@
     padding: var(--space) 0;
 }
 
-#deactivate_user_button:hover {    
+#deactivate_user_button {
+    font-size: 1.5rem;
+    color: var(--danger);
+    cursor: pointer;
+}
+
+#deactivate_user_button:hover {
     text-decoration: underline;
 }
 

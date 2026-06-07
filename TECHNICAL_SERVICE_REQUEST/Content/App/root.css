@@ -169,6 +169,7 @@ main {
     }
 
 textarea {
+    padding: 8px;
     resize: vertical;
 }
 
