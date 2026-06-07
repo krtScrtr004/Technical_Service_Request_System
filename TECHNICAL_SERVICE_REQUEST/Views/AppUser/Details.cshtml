@@ -118,17 +118,31 @@
                 </div>
             </section>
 
-            @if (isAdmin && !isCurrentUser)
+            @if (isUserIT || (isAdmin && !isCurrentUser))
             {
-                Html.RenderPartial(
-                    "~/Views/AppUser/Partial/_DeactivateUser.cshtml",
-                    new TECHNICAL_SERVICE_REQUEST.Models.AppUserDeactivationViewModel { User = Model.User }
-                );
                 <section class="card-footer center-child">
-                    <button id="deactivate_user_button" type="button" class="unset-button" data-toggle="modal" data-target="#deactivate_user_modal">
-                        <i class="glyphicon glyphicon-ban-circle"></i>
-                        Deactivate
-                    </button>
+                    @* Availability *@
+                    @if (isUserIT)
+                    {
+                        <a id="it_availability_button" href="@Url.Action("Manage", "ITAvailability", new { id = id })">
+                            <i class="glyphicon glyphicon-calendar"></i>
+                            Availability
+                        </a>
+                    }
+
+                    @* Deactivate *@
+                    @if (isAdmin && !isCurrentUser)
+                    {
+                        Html.RenderPartial(
+                            "~/Views/AppUser/Partial/_DeactivateUser.cshtml",
+                            new TECHNICAL_SERVICE_REQUEST.Models.AppUserDeactivationViewModel { User = Model.User }
+                        );
+
+                        <button id="deactivate_user_button" type="button" class="unset-button" data-toggle="modal" data-target="#deactivate_user_modal">
+                            <i class="glyphicon glyphicon-ban-circle"></i>
+                            Deactivate
+                        </button>
+                    }
                 </section>
             }
         </section>
