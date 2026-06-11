@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Ajax.Utilities;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Web;
@@ -246,6 +247,54 @@ namespace TECHNICAL_SERVICE_REQUEST.Enumerables
 
                 default:
                     return "Unknown Equipment Type";
+            }
+        }
+
+        public static int GetCategoryId(int typeId)
+        {
+            if (GetComputingDeviceIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.COMMUNICATION_DEVICES;
+            }
+            else if (GetInputDeviceIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.INPUT_DEVICES;
+            }
+            else if (GetOutputDeviceIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.OUTPUT_DEVICES;
+            }
+            else if (GetNetworkConnectivityIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.NETWORK_CONNECTIVITY;
+            }
+            else if (GetStorageDeviceIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.STORAGE_DEVICES;
+            }
+            else if (GetPowerElectricalIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.POWER_ELECTRICAL;
+            }
+            else if (GetCommunicationDeviceIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.COMMUNICATION_DEVICES;
+            } 
+            else if (GetSecurityEquipmentIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.SECURITY_EQUIPMENT;
+            }
+            else if (GetPeripheralsAccessoryIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.PERIPHERALS_ACCESSORIES;
+            }
+            else if (GetServerRoomDataCenterIds().Contains(typeId))
+            {
+                return EquipmentCategoryEnum.SERVER_ROOM_DATA_CENTER;
+            }
+            else
+            {
+                return 0;
             }
         }
 
