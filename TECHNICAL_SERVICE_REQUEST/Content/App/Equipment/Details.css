@@ -1,47 +1,27 @@
 .equipment-details-page {
     width: 100%;
-}
-
-.content-panel {
-    width: 70%;
-    max-width: 1100px;
-    box-shadow: 0 12px 34px rgba(23, 43, 77, 0.08);
-    border-radius: 14px;
-    overflow: hidden;
-    border: 1px solid #e6eaf0;
-    background: #ffffff;
-}
-
-    .content-panel .panel-heading,
-    .content-panel .panel-body,
-    .content-panel .panel-footer {
-        padding: 2rem;
-    }
-
-.profile-header {
+    max-width: var(--max-width-wide);
     gap: var(--space);
-    background: #f8fafc;
-    border-bottom: 1px solid #e6eaf0;
 }
 
-.profile-name {
-    margin: 0;
-    font-weight: 900;
-    color: var(--primary);
-    text-transform: uppercase;
-    font-size: 2.1rem;
-    line-height: 1.2;
+.overview-info-card {
+    width: 400px;
+    padding: 0;
 }
 
-.profile-main {
-    gap: 1.4rem;
+.card-header,
+.card-body {
+    padding: 40px;
 }
 
-.profile-title-row {
-    gap: 0.8rem;
+.card-header {
+    height: 105px;
+    background: #e5f0ef;
 }
 
-.registration-id-chip {
+.equipment-id-chip {
+    height: fit-content;
+    width: fit-content;
     display: inline-flex;
     align-items: center;
     background: #f0f3f7;
@@ -49,121 +29,170 @@
     border-radius: 999px;
     font-size: 1.2rem;
     padding: 0.25rem 0.8rem;
+    box-shadow: 0 0 5px #000000;
 }
 
-.details-section + .details-section {
-    margin-top: 2rem;
-    padding-top: 1rem;
-    border-top: 1px solid #e7edf5;
+.equipment-avatar-container {
+    top: 55px;
+    left: 50%;
+    transform: translateX(-50%);
 }
 
-.section-header {
-    margin-bottom: 1.3rem;
-}
-
-    .section-header > h4 {
-        margin: 0;
-        font-weight: 700;
-        letter-spacing: 1.8px;
+    .equipment-avatar-container .equipment-avatar {
+        width: 105px;
+        aspect-ratio: 1/1;
+        border-radius: 50%;
+        background: var(--info);
+        color: #ffffff;
         display: inline-flex;
         align-items: center;
-        gap: 0.7rem;
+        justify-content: center;
+        font-size: 3rem;
+        letter-spacing: 1px;
     }
 
-.detail-grid {
-    display: grid;
-    gap: 2rem;
-}
-
-.detail-grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.detail-grid-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.detail-item {
-    min-width: 0;
-}
-
-.detail-label {
-    margin: 0;
-    color: #000000;
-    font-size: 1.2rem;
-    font-weight: 300;
-    letter-spacing: 1.8px;
-    gap: 0.4rem;
-    align-items: center;
-    opacity: 0.7;
-}
-
-.detail-value {
-    margin: 1rem 0 0;
-    color: var(--primary);
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1.3;
-    word-break: break-word;
-}
-
-.management-buttons-container {
-    background: #fff;
-    border-top: 1px solid #e8edf3;
-}
-
-.options-label {
-    margin: 0 0 1rem;
-    font-size: 1.4rem;
-    letter-spacing: 0.8px;
-}
-
-.buttons-container {
-    display: flex;
-    flex-wrap: wrap;
+.card-body {
+    margin-top: 25px;
     gap: 1rem;
 }
 
-    .buttons-container > button,
-    .buttons-container > a {
-        min-width: 24ch;
+    .card-body .info-stack {
+        margin-top: var(--space);
     }
 
-@media (max-width: 768px) {
-    .content-panel {
-        width: 80%;
+    .card-body .asset-tag,
+    .card-body .model,
+    .card-body .office {
+        margin-top: 0;
     }
 
-    .detail-grid-3,
-    .detail-grid-2 {
-        grid-template-columns: 1fr 1fr;
+    .card-body .asset-tag,
+    .card-body .model {
+        font-size: 1.8rem;
+    }
+
+.card-footer {
+    border-top: 1px solid var(--default);
+    padding: var(--space) 0;
+}
+
+#edit_equipment_entry_button {
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+    #edit_equipment_entry_button:hover {
+        text-decoration: underline;
+    }
+
+.information-panel-container {
+    gap: var(--space);
+}
+
+    .information-panel-container .button {
+        border: 1px dashed var(--primary);
+        background: transparent;
+        transition: background var(--transition-dur);
+    }
+
+        .information-panel-container .button:hover {
+            background: var(--default);
+        }
+
+.panel .panel-heading {
+    border-bottom: 1px solid var(--default);
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 1rem;
+}
+
+    .section-heading * {
+        color: rgb(43, 45, 47);
+    }
+
+    .section-heading h3 {
+        letter-spacing: 0.2rem;
+    }
+
+    .section-heading i {
+        color: #6d7f99;
+        font-size: 3.5rem;
+    }
+
+    .section-heading h3,
+    .section-heading p {
+        margin: 0;
+    }
+
+    .section-heading p {
+        font-weight: 300;
+    }
+
+.grid:not(:last-child) {
+    margin-bottom: var(--space);
+}
+
+.value-pair p,
+.value-pair .glyphicon {
+    font-size: 1.3rem;
+    padding: 0;
+    font-weight: 400;
+    color: #50627c;
+}
+
+.value-pair h4 {
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.7);
+    font-size: 1.5rem;
+    letter-spacing: 0.8px;
+}
+
+.grid {
+    gap: 8px;
+}
+
+.general-info-grid,
+.location-info-grid {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.record-info-grid {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+
+@media (max-width: 991px) {
+    .equipment-details-page {
+        padding: 0;
+    }
+
+    .overview-info-card {
+        width: 350px;
+    }
+
+    .general-info-grid,
+    .location-info-grid,
+    .record-info-grid {
+        grid-template-columns: 1fr;
     }
 }
 
-@media (max-width: 600px) {
-    .content-panel {
+@media (max-width: 768px) {
+    .equipment-details-page {
+        flex-direction: column
+    }
+
+    .overview-info-card {
         width: 100%;
     }
 
-        .content-panel .panel-heading,
-        .content-panel .panel-body,
-        .content-panel .panel-footer {
-            padding: 1.2rem;
-        }
-
-    .profile-avatar {
-        width: 65px;
-        height: 65px;
+    .card-body {
+        margin-top: 15px;
+        gap: 0.5rem;
     }
 
-    .detail-item {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .detail-label {
-        display: block;
-        width: 100%;
-        letter-spacing: 1.2px;
-    }
 }

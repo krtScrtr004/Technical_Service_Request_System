@@ -16,8 +16,9 @@
     var id = Model.Id.ToString();
     var assetTag = (new EquipmentService()).NormalizeAssetTag(Model.AssetTag);
     var modelName = Model.Model.Trim().ToUpperInvariant();
-    var typeName = Model.TypeId > 0
-        ? EquipmentTypeEnum.DisplayName(Model.TypeId)
+    var typeId = Model.TypeId;
+    var typeName = typeId > 0
+        ? EquipmentTypeEnum.DisplayName(typeId)
         : "N/A";
     var statusId = Model.StatusId;
     var statusName = statusId > 0
@@ -46,18 +47,49 @@
 
     var castedModel = (new EquipmentService()).ToEquipmentFormViewModel(Model);
 
-    Func<int, string> getStatusLabelClass = (status) =>
+    Func<int, string> getStatusChipClass = (status) =>
     {
         switch (status)
         {
             case EquipmentStatusEnum.OPERATIONAL:
-                return "label label-info status-label";
+                return "chip-active";
             case EquipmentStatusEnum.UNDER_REPAIR:
-                return "label label-danger status-label";
+                return "chip-danger";
             case EquipmentStatusEnum.FOR_DISPOSAL:
-                return "label label-warning status-label";
+                return "chip-warning";
+            case EquipmentStatusEnum.INACTIVE:
             default:
-                return "label label-default status-label";
+                return "chip-muted";
+        }
+    };
+
+    Func<int, string> getTypeIconName = (type) =>
+    {
+        var category = EquipmentTypeEnum.GetCategoryId(type);
+        switch (category)
+        {
+            case EquipmentCategoryEnum.COMMUNICATION_DEVICES:
+                return "phone";
+            case EquipmentCategoryEnum.COMPUTING_DEVICES:
+                return "laptop";
+            case EquipmentCategoryEnum.INPUT_DEVICES:
+                return "pencil";
+            case EquipmentCategoryEnum.NETWORK_CONNECTIVITY:
+                return "signal";
+            case EquipmentCategoryEnum.OUTPUT_DEVICES:
+                return "print";
+            case EquipmentCategoryEnum.PERIPHERALS_ACCESSORIES:
+                return "wrench";
+            case EquipmentCategoryEnum.POWER_ELECTRICAL:
+                return "flash";
+            case EquipmentCategoryEnum.SECURITY_EQUIPMENT:
+                return "lock";
+            case EquipmentCategoryEnum.SERVER_ROOM_DATA_CENTER:
+                return "hdd";
+            case EquipmentCategoryEnum.STORAGE_DEVICES:
+                return "floppy-disk";
+            default:
+                return "";
         }
     };
 }
@@ -67,142 +99,176 @@
     <link rel="stylesheet" href="~/Content/App/Equipment/CreateEditForm.css" type="text/css" />
 }
 
-<section class="center-child equipment-details-page">
-    <div class="panel panel-default content-panel bg-light">
+<section class="container equipment-details-page flex-row">
+    <section>
+        <section class="overview-info-card panel relative">
+            @* Header *@
+            <section class="card-header flex-row-reverse">
+                <div class="equipment-id-chip light-text"># ID: @id</div>
+            </section>
 
-        <section class="panel-heading profile-header flex-row flex-space-between flex-child-center-h">
-            <div class="profile-main flex-row flex-child-center-h">
-
-                <div>
-                    @* Asset Tag / Model *@
-                    <div class="profile-title-row flex-row flex-child-center-h flex-wrap">
-                        <h4 class="profile-name">
-                            <span class="asset-tag">@assetTag</span> - <span class="model">@modelName</span>
-                        </h4>
-
-                        @* Id *@
-                        <span class="registration-id-chip light-text">ID: @id</span>
-                    </div>
-
-                </div>
-            </div>
-        </section>
-
-        <section class="panel-body">
-            <section class="details-section">
-                <div class="section-header">
-                    <h4 class="text-primary">
-                        <i class="glyphicon glyphicon-info-sign"></i>
-                        GENERAL INFORMATION
-                    </h4>
-                </div>
-
-                <div class="detail-grid detail-grid-3">
-                    @* Asset Tag *@
-                    <div class="detail-item">
-                        <p class="detail-label">ASSET TAG</p>
-                        <p class="asset-tag detail-value">@assetTag</p>
-                    </div>
-
-                    @* Model *@
-                    <div class="detail-item">
-                        <p class="detail-label">MODEL</p>
-                        <p class="model detail-value">@modelName</p>
-                    </div>
-
-                    @* Type *@
-                    <div class="detail-item">
-                        <p class="detail-label">TYPE</p>
-                        <p class="equipment-type detail-value">
-                            <span class="label label-success">@typeName</span>
-                        </p>
-                    </div>
+            @* Avatar *@
+            <section class="equipment-avatar-container absolute">
+                <div class="equipment-avatar relative">
+                    <i class="glyphicon glyphicon-@getTypeIconName(typeId)"></i>
                 </div>
             </section>
 
-            <section class="details-section">
-                <div class="section-header">
-                    <h4 class="text-primary">
-                        <i class="glyphicon glyphicon-map-marker"></i>
-                        LOCATION INFORMATION
-                    </h4>
+            @* Body *@
+            <section class="card-body center-child flex-col">
+                <div class="info-stack center-child flex-col">
+                    <h2 class="asset-tag text-center">@assetTag</h2>
+                    <h2 class="model text-center text-info">@modelName</h2>
+                    <p class="office text-muted">@office</p>
                 </div>
 
-                <div class="detail-grid detail-grid-3">
-                    @* Building Number *@
-                    <div class="detail-item">
-                        <p class="detail-label">BUILDING NUMBER</p>
-                        <p class="building-number detail-value">@buildingNumber</p>
-                    </div>
-
-                    @* Floor Number *@
-                    <div class="detail-item">
-                        <p class="detail-label">FLOOR NUMBER</p>
-                        <p class="floor-number detail-value">@floorNumber</p>
-                    </div>
-
-                    @* Office *@
-                    <div class="detail-item">
-                        <p class="detail-label">OFFICE</p>
-                        <p class="office detail-value">@office</p>
-                    </div>
+                <div class="text-center">
+                    <span class="chip @getStatusChipClass(statusId)">
+                        <i class="glyphicon glyphicon-record"></i>
+                        <span class="equipment-status">@statusName</span>
+                    </span>
+                    <p class="equipment-type chip chip-muted">@typeName</p>
                 </div>
             </section>
 
-            <section class="details-section">
-                <div class="section-header">
-                    <h4 class="text-primary">
-                        <i class="glyphicon glyphicon-file"></i>
-                        RECORD INFORMATION
-                    </h4>
-                </div>
-
-                <div class="detail-grid detail-grid-2">
-                    @* Status *@
-                    <div class="detail-item">
-                        <p class="detail-label">STATUS</p>
-                        <p class="equipment-status detail-value">
-                            <span class="@getStatusLabelClass(statusId)">@statusName</span>
-                        </p>
-                    </div>
-
-                    @* Repair Count *@
-                    <div class="detail-item">
-                        <p class="detail-label">REPAIR COUNT</p>
-                        <p class="repair-count detail-value">@repairCount</p>
-                    </div>
-
-                    @* Created By *@
-                    <div class="detail-item">
-                        <p class="detail-label">CREATED BY</p>
-                        <p class="detail-value">@createdBy</p>
-                    </div>
-                </div>
-            </section>
-        </section>
-
-        @if (isAdmin || isIT)
-        {
-            // Edito Button
-            <section class="panel-footer management-buttons-container flex-row-reverse flex-col">
-                <p class="text-primary options-label light-text bold-text">More Options</p>
-
+            @if (isAdmin || isIT)
+            {
                 @Html.Partial(
                     "~/Views/Equipment/Partial/_EditEntryModal.cshtml",
                     castedModel
                 )
 
-                <button id="edit_equipment_entry_button"
-                        class="btn btn-info"
-                        type="button"
-                        data-toggle="modal"
-                        data-target="#edit_equipment_entry_modal">
-                    <i class="glyphicon glyphicon-pencil"></i>
-                    Edit Entry
-                </button>
+                <section class="card-footer center-child">
+                    <button id="edit_equipment_entry_button"
+                            class="btn unset-button"
+                            type="button"
+                            data-toggle="modal"
+                            data-target="#edit_equipment_entry_modal">
+                        <i class="glyphicon glyphicon-pencil"></i>
+                        Edit Entry
+                    </button>
+                </section>
+            }
+        </section>
+    </section>
+
+    @* General Inforrmation *@
+    <section class="information-panel-container flex-col flex-1">
+        @* General Information *@
+        <section class="gerneral-information panel">
+            <section class="panel-heading flex-row flex-space-between flex-child-center-h">
+                <div class="section-heading">
+                    <i class="glyphicon glyphicon-blackboard"></i>
+                    <div>
+                        <h3>GENERAL INFORMATION</h3>
+                        <p>Asset Identification and Classification</p>
+                    </div>
+                </div>
             </section>
-        }
-    </div>
+
+            <section class="panel-body">
+                <section class="general-info-grid grid">
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Asset Tag</p>
+                        <h4 class="asset-tag value text-uppercase">@assetTag</h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Model</p>
+                        <h4 class="model value text-uppercase">@modelName</h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Type</p>
+                        <h4 class="value equipment-type text-uppercase text-success">@typeName</h4>
+                    </div>
+                </section>
+            </section>
+        </section>
+
+        @* Location Information *@
+        <section class="location-information panel">
+            <section class="panel-heading flex-row flex-space-between flex-child-center-h">
+                <div class="section-heading">
+                    <i class="glyphicon glyphicon-map-marker"></i>
+                    <div>
+                        <h3>LOCATION INFORMATION</h3>
+                        <p>Physical Placement and Room Assignment</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel-body">
+                <section class="location-info-grid grid">
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Building Number</p>
+                        <h4 class="value text-uppercase">
+                            <i class="glyphicon glyphicon-home"></i>
+                            <span class="building-number">@buildingNumber</span>
+                        </h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Floor Number</p>
+                        <h4 class="value text-uppercase">
+                            <i class="glyphicon glyphicon-chevron-up"></i>
+                            <span class="floor-number">@floorNumber</span>
+                        </h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Office</p>
+                        <h4 class="value text-uppercase">
+                            <i class="glyphicon glyphicon-briefcase"></i>
+                            <span class="office">@office</span>
+                        </h4>
+                    </div>
+                </section>
+            </section>
+        </section>
+
+        @* Record Information *@
+        <section class="record-information panel">
+            <section class="panel-heading flex-row flex-space-between flex-child-center-h">
+                <div class="section-heading">
+                    <i class="glyphicon glyphicon-file"></i>
+                    <div>
+                        <h3>RECORD INFORMATION</h3>
+                        <p>Status Tracking and Creation Logs</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel-body">
+                <section class="record-info-grid grid">
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Status</p>
+                        <h4 class="equipment-status value text-uppercase">
+                            <i class="glyphicon glyphicon-record"></i>
+                            <span class="building-number">@statusName</span>
+                        </h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Repair Count</p>
+                        <h4 class="value text-uppercase">
+                            <i class="glyphicon glyphicon-wrench"></i>
+                            <span class="repair-count">@repairCount</span>
+                        </h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Created By</p>
+                        <h4 class="office value text-uppercase">
+                            <i class="glyphicon glyphicon-user"></i>
+                            <span class="created-by">@createdBy</span>
+                        </h4>
+                    </div>
+                </section>
+            </section>
+        </section>
+
+    </section>
 </section>
 
 @section Scripts {
