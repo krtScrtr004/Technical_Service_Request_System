@@ -263,29 +263,36 @@
     padding: 8px;
 }
 
-.chip-active {
-    color: var(--success);
+.chip-success {
+    color: var(--success) !important;
     background: #e9f9f1;
     border-color: #c1efd7;
     border: 1px solid #c1efd7;
 }
 
+.chip-info {
+    color: var(--info) !important;
+    background: #e9f9f1;
+    border-color: #e5ebf3;
+    border: 1px solid #e5ebf3;
+}
+
 .chip-warning {
-    color: var(--warning);
+    color: var(--warning) !important;
     background: #e9f9f1;
     border-color: #e6efc1;
     border: 1px solid #e6efc1;
 }
 
 .chip-danger {
-    color: var(--danger);
+    color: var(--danger) !important;
     background: #fdeff2;
     border-color: #f7cfda;
     border: 1px solid #f7cfda;
 }
 
 .chip-muted {
-    color: #6d7f99;
+    color: #6d7f99 !important;
     background: #f0f3f7;
     border-color: #d9e0ea;
     border: 1px solid #d9e0ea;

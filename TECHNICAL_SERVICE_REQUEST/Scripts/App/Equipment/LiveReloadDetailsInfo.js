@@ -17,7 +17,7 @@
         sts = status.toLowerCase();
         switch (sts) {
             case "operational":
-                return "chip-active";
+                return "chip-info";
             case "underrepair":
             case "under repair":
             case "under_repair":

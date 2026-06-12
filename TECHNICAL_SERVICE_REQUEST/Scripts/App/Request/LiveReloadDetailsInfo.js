@@ -5,54 +5,53 @@
         return parseInt(technicalServiceRequestId, 10) === parseInt(currentTechnicalServiceRequestId, 10);
     } 
 
-    function buildRequestSeverityLabel(severity) {
+    function getRequestSeverityChipClass(severity) {
         const normalizedSeverity = (severity || "").toString().trim().toUpperCase();
-        let labelClass = "label-default"
+        let chipClass = "chip-muted"
 
         switch (normalizedSeverity) {
             case "LOW":
-                labelClass = "label-success";
+                chipClass = "chip-success";
                 break;
             case "MEDIUM":
-                labelClass = "label-warning";
+                chipClass = "chip-warning";
                 break;
             case "HIGH":
             case "CRITICAL":
-                labelClass = "label-danger";
+                chipClass = "chip-danger";
                 break;
         }
 
-        return `<span class="label ${labelClass}">${normalizedSeverity || "N/A"}</span>`
+        return chipClass;
     }
 
-    function buildRequestStatusLabel(status) {
+    function getRequestStatusChipClass(status) {
         const normalizedStatus = (status || "").toString().trim().toUpperCase();
-        let labelClass = "label-default";
+        let chipClass = "chip-muted";
 
         switch (normalizedStatus) {
-            case "PENDING":
-                labelClass = "label-warning";
-                break;
             case "OPEN":
-                labelClass = "label-primary";
-                break;
             case "ONGOING":
-                labelClass = "label-info";
+            case "ON GOING":
+                chipClass = "chip-info";
                 break;
             case "RESOLVED":
-                labelClass = "label-success";
+                chipClass = "chip-success";
                 break;
             case "CANCELLED":
-                labelClass = "label-danger";
-                recalibrateUi();
+                chipClass = "chip-danger";
                 break;
+            case "PENDING":
             case "CLOSED":
-                labelClass = "label-default";
-                recalibrateUi();
+                chipClass = "chip-default";
                 break;
         }
 
-        return `<span class="label ${labelClass} status-label">${normalizedStatus || "N/A"}</span>`;
+        if (normalizedStatus === "CANCELLED" || normalizedStatus === "CLOSED") {
+            recalibrateUi();
+        }
+
+        return chipClass;
     }
 
     function recalibrateUi() {
@@ -77,6 +76,13 @@
         }
     }
 
+    function updateParentChipClass(element, newClass) {
+        const parent = element.parent(".chip");
+        if (parent.length !== 0) {
+            parent[0].className = parent[0].className.replace(/chip-\w+\b/gi, newClass);
+        }
+    }
+
     // Start the SignalR connection
     $.connection.hub.start().done(function () {
         console.log('SignalR connected');
@@ -85,13 +91,18 @@
     });
 
     // Listen for changes in request's severity
-    const severityContainer = $("#severity_container")
-    if (severityContainer.length === 0) {
+    const severityContainers = $(".severity-container")
+    if (severityContainers.length === 0) {
         console.warn('Severity container not found');
     } else {
         hub.client.refreshRequestSeverity = function (id, severity) {
             if (isSameRequest(id)) {
-                severityContainer.html(buildRequestSeverityLabel(severity));
+                const newClass = getRequestSeverityChipClass(severity);
+
+                severityContainers.each(function (index, element) {
+                    $(element).text(severity);
+                    updateParentChipClass($(element), newClass);
+                });
             }
         };
     }
@@ -104,10 +115,13 @@
         // Update the status text when a request is cancelled
         hub.client.refreshRequestStatus = function (id, status) {
             if (isSameRequest(id)) {
-                statusContainer.html(buildRequestStatusLabel(status));
+                statusContainer.text(status);
+
+                const newClass = getRequestStatusChipClass(status);
+                updateParentChipClass(statusContainer, newClass);
 
                 const addActionHistoryButton = $("#add_action_history_button");
-                if ((statusName === "CANCELLED" || statusName === "CLOSED") && addActionHistoryButton.length > 0) {
+                if ((status === "CANCELLED" || status === "CLOSED") && addActionHistoryButton.length > 0) {
                     // Remove add action history button, if exists -> for ADMIN & IT only
                     addActionHistoryButton.remove();
                 }
@@ -116,7 +130,7 @@
     }
 
     // Listen for changes in request's description
-    const descriptionContainer = $("#technical_service_request_description_container");
+    const descriptionContainer = $("#description_container");
     if (descriptionContainer.length === 0) {
         console.warn('Description container not found');
     } else {

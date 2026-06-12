@@ -21,12 +21,12 @@
             cancelButtonText: 'Cancel'
         }).then((result) => {
             if (result.isConfirmed) {
-                SendRequest(requestId)
+                sendRequest(requestId)
             }
         });
     });
 
-    function SendRequest(requestId) {
+    function sendRequest(requestId) {
         $.ajax({
             url: cancelRequestUrl + '\\' + requestId,
             type: 'POST',

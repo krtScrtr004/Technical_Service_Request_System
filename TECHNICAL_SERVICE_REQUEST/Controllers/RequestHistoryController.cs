@@ -74,7 +74,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     {
                         return RedirectToAction(
                             "Details",
-                            "TechnicalServiceRequests",
+                            "Request",
                             new { id = technicalServiceRequest.Id }
                         );
                     }
@@ -331,7 +331,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             return Json(new
             {
                 success = true,
-                html = RenderPartialViewToString("~/Views/Request/Partial/_ActionHistoryRow.cshtml", technicalServiceRequestHistory)
+                html = RenderPartialViewToString("~/Views/Request/Partial/_ActionHistoryItem.cshtml", technicalServiceRequestHistory)
             }, JsonRequestBehavior.AllowGet);
         }
 

@@ -1,0 +1,75 @@
+﻿@model TECHNICAL_SERVICE_REQUEST.Models.RequestHistory
+@using TECHNICAL_SERVICE_REQUEST.Enumerables
+@using TECHNICAL_SERVICE_REQUEST.Utilities
+
+@{
+    Func<int, string> getStatusChipClass = (status) =>
+    {
+        switch (status)
+        {
+            case RequestStatusEnum.ONGOING:
+                return "chip-info";
+            case RequestStatusEnum.RESOLVED:
+                return "chip-success";
+            case RequestStatusEnum.CANCELLED:
+                return "chip-danger";
+            case RequestStatusEnum.CLOSED:
+            case RequestStatusEnum.PENDING:
+            case RequestStatusEnum.OPEN:
+            default:
+                return "chip-muted";
+        }
+    };
+
+    var fullName = GeneralUtilities.CreateFullName(
+        Model.ActionTakenBy.FirstName.Trim(),
+        Model.ActionTakenBy.LastName.Trim(),
+        Model.ActionTakenBy.MiddleName?.Trim(),
+        Model.ActionTakenBy.ExtensionName?.Trim()
+    );
+    var dateAction = Model.DateAction.HasValue
+        ? Model.DateAction.Value.ToString("MMMM dd, yyyy hh:mm tt")
+        : "N/A";
+    var statusId = Model.StatusId.HasValue && Model.StatusId > 0
+        ? Model.StatusId.Value
+        : 0;
+    var statusName = statusId > 0
+        ? RequestStatusEnum.DisplayName(statusId)
+        : "N/A";
+    var actionTaken = !string.IsNullOrEmpty(Model.ActionTaken)
+        ? Model.ActionTaken.Trim()
+        : "N/A";
+}
+
+<div class="action-history-item">
+    <div class="timeline-marker"></div>
+
+    <section class="action-history-card flex-col">
+        <section class="header flex-row flex-space-between flex-child-center-v">
+            @* Technician Name *@
+            <div class="value-pair">
+                <p class="label text-uppercase">Technician</p>
+                <h6 class="value">@fullName</h6>
+            </div>
+
+            <div class="end flex-row flex-child-center-h">
+                @* Date Taken *@
+                <p class="light-text">
+                    <i class="glyphicon glyphicon-calendar"></i>
+                    @dateAction
+                </p>
+
+                @* Status *@
+                <h6 class="status-chip chip @getStatusChipClass(statusId)">
+                    <i class="glyphicon glyphicon-record"></i>
+                    @statusName
+                </h6>
+            </div>
+        </section>
+
+        <section class="value-pair">
+            <p class="label text-uppercase">Action Taken</p>
+            <p class="action-taken">@actionTaken</p>
+        </section>
+    </section>
+</div>

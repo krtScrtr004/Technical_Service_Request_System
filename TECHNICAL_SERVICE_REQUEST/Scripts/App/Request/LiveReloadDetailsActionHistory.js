@@ -1,7 +1,7 @@
 ﻿$(document).ready(function () {
-    const actionHistoryTable = $("#action_history_table")
-    if (actionHistoryTable.length === 0) {
-        console.warn("Action history table not found");
+    const actionHistoryList = $(".action-history-list")
+    if (actionHistoryList.length === 0) {
+        console.warn("Action history list not found");
         return;
     }
 
@@ -58,7 +58,7 @@
                 if (!response?.html) {
                     console.warn("No HTML content returned for action history row.");
                 }
-                actionHistoryTable.find("tbody").append(response.html);
+                actionHistoryList.prepend(response.html);
             },
             error: function (xhr, status, error) {
                 console.error(error);

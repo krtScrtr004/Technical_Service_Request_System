@@ -21,12 +21,12 @@
             cancelButtonText: 'Cancel'
         }).then((result) => {
             if (result.isConfirmed) {
-                SendRequest(requestId)
+                sendRequest(requestId)
             }
         });
     });
 
-    function SendRequest(requestId) {
+    function sendRequest(requestId) {
         const severityDropdown = $("#severity_dropdown");
         if (!severityDropdown) {
             Swal.fire({

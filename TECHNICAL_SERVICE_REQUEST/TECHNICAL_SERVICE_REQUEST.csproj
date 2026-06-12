@@ -3454,7 +3454,6 @@
     <Content Include="Views\AppUser\Create.cshtml" />
     <Content Include="Views\AppUser\Success.cshtml" />
     <Content Include="Views\Request\Create.cshtml" />
-    <Content Include="Views\Request\Details.cshtml" />
     <Content Include="Views\Notification\Index.cshtml" />
     <Content Include="Views\Notification\Partial\_HeaderNotificationBadge.cshtml" />
     <Content Include="Views\Notification\Partial\_NotificationList.cshtml" />
@@ -3466,7 +3465,7 @@
     <Content Include="Views\Account\OLDLogin.cshtml" />
     <Content Include="Views\Shared\_AlertModal.cshtml" />
     <Content Include="Views\Request\Form.cshtml" />
-    <Content Include="Views\Request\Partial\_ActionHistoryRow.cshtml" />
+    <Content Include="Views\Request\Partial\_ActionHistoryItem.cshtml" />
     <Content Include="Views\Request\Partial\_AddActionHistoryModal.cshtml" />
     <Content Include="Views\Request\Partial\_UpdateSeverityModal.cshtml" />
     <Content Include="Views\AppUser\Partial\_ManagePrivilegeModal.cshtml" />
@@ -3486,6 +3485,7 @@
     <Content Include="Views\AppUser\Details.cshtml" />
     <Content Include="Views\AppUser\Partial\_DeactivateUser.cshtml" />
     <Content Include="Views\Equipment\Details.cshtml" />
+    <Content Include="Views\Request\Details.cshtml" />
     <None Include="Web.config.template">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

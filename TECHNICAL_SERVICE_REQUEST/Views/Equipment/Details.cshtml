@@ -52,7 +52,7 @@
         switch (status)
         {
             case EquipmentStatusEnum.OPERATIONAL:
-                return "chip-active";
+                return "chip-info";
             case EquipmentStatusEnum.UNDER_REPAIR:
                 return "chip-danger";
             case EquipmentStatusEnum.FOR_DISPOSAL:
@@ -180,7 +180,9 @@
 
                     <div class="value-pair">
                         <p class="label text-uppercase">Type</p>
-                        <h4 class="value equipment-type text-uppercase text-success">@typeName</h4>
+                        <div>
+                            <h6 class="value equipment-type text-uppercase chip chip-info">@typeName</h6>
+                        </div>
                     </div>
                 </section>
             </section>
@@ -243,10 +245,12 @@
                 <section class="record-info-grid grid">
                     <div class="value-pair">
                         <p class="label text-uppercase">Status</p>
-                        <h4 class="equipment-status value text-uppercase">
-                            <i class="glyphicon glyphicon-record"></i>
-                            <span class="building-number">@statusName</span>
-                        </h4>
+                        <div>
+                            <h6 class="value text-uppercase chip @getStatusChipClass(statusId)">
+                                <i class="glyphicon glyphicon-record"></i>
+                                <span class="equipment-statusr">@statusName</span>
+                            </h6>
+                        </div>
                     </div>
 
                     <div class="value-pair">
