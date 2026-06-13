@@ -252,6 +252,7 @@
 }
 
 .chip {
+    height: fit-content;
     margin-top: 10px;
     display: inline-flex;
     align-items: center;
