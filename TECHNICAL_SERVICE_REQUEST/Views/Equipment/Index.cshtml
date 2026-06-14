@@ -139,6 +139,15 @@
     <script>
         const userId = parseInt("@currentUser.Id", 10);
         const requestUrl = "@Url.Action("GetEquipments", "Equipment")";
+
+        $(document).ready(function () {
+            @if (ViewBag.OpenCreateModal == true)
+            {
+                <text>
+                    $("#create_equipment_entry_modal").modal("show");
+                </text>
+            }
+        })
     </script>
 
     <script src="~/Scripts/App/ToggleFilterCheckboxContainer.js" defer></script>

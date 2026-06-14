@@ -278,6 +278,15 @@
 @section Scripts {
     <script>
         const currentEquipmentId = parseInt("@Model.Id", 10);
+
+        $(document).ready(function () {
+            @if (ViewBag.OpenEditModal == true)
+            {
+                <text>
+                    $("#edit_equipment_entry_modal").modal("show");
+                </text>
+            }
+        })
     </script>
     <script src="~/Scripts/App/Equipment/LiveReloadDetailsInfo.js" defer></script>
 }

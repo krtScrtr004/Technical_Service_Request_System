@@ -46,19 +46,19 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
         {
             using (var transaction = _db.Database.BeginTransaction())
             {
-                if (!ModelState.IsValid)
-                {
-                    var errors = GetModelStateErrors();
-                    Log.Warning($"Model state is invalid: {errors}");
-                    return View(equipmentFormViewModel); // TODO: Fix this
-                }
-
                 try
                 {
                     var currentUser = GetAppUserSession();
                     if (currentUser == null)
                     {
                         throw new HttpException(403, "Forbidden");
+                    }
+                    ViewBag.CurrentUser = currentUser;
+
+                    if (!ModelState.IsValid)
+                    {
+                        ViewBag.OpenCreateModal = true;
+                        return View("Index");
                     }
 
                     var normalizedAssetTag = (new EquipmentService()).NormalizeAssetTag(equipmentFormViewModel.AssetTag);
@@ -67,13 +67,9 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         .Any(e => e.AssetTag == normalizedAssetTag);
                     if (isAssetTagTaken)
                     {
-                        TempData["alertModal"] = new AlertModalUtility()
-                        {
-                            Title = "Error",
-                            Message = "The provided asset tag is already associated with another equipment entry. Please use a different asset tag.",
-                            Status = AlertModalStatus.Error
-                        };
-                        return View(equipmentFormViewModel);
+                        ModelState.AddModelError("AssetTag", "Asset tag has already been used for other equipment.");
+                        ViewBag.OpenCreateModal = true;
+                        return View("Index");
                     }
 
                     EquipmentLocation equipmentLocation = null;
@@ -147,11 +143,12 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         Message = "Equipment entry successfully created.",
                         Status = AlertModalStatus.Success
                     };
-                    return View("Index");
+                    return RedirectToAction("Details", new { id = equipment.Id });
                 }
                 catch (Exception ex)
                 {
                     transaction.Rollback();
+
                     TempData["alertModal"] = new AlertModalUtility()
                     {
                         Title = "Error",
@@ -162,7 +159,8 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     Log.Error(ex, $"Error creating equipment entry for user ID {GetAppUserSession()?.Id}");
                     ModelState.AddModelError("", "An error occurred while making a request: " + ex.Message);
 
-                    return View(equipmentFormViewModel);
+                    ViewBag.OpenCreateModal = true;
+                    return View("Index");
                 }
             }
         }
@@ -184,12 +182,13 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 {
                     throw new HttpException(403, "Forbidden");
                 }
+                ViewBag.CurrentUser = currentUser;
 
                 if (!ModelState.IsValid)
                 {
-                    var errors = GetModelStateErrors();
-                    Log.Warning($"Model state is invalid: {errors}");
-                    return View(equipmentFormViewModel);
+                    ViewBag.OpenEditModal = true;
+                    return View("Details", (new EquipmentService())
+                        .ToEquipmentDetailsViewModel(equipmentFormViewModel));
                 }
 
                 try
@@ -200,14 +199,13 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         .Any(e => e.AssetTag == normalizedAssetTag && e.Id != id);
                     if (isAssetTagTaken)
                     {
-                        TempData["alertModal"] = new AlertModalUtility()
-                        {
-                            Title = "Error",
-                            Message = "The provided asset tag is already associated with another equipment entry. Please use a different asset tag.",
-                            Status = AlertModalStatus.Error
-                        };
-                        return View(equipmentFormViewModel);
+                        ModelState.AddModelError("AssetTag", "Asset tag has already been used for other equipment.");
+                        
+                        ViewBag.OpenEditModal = true;
+                        return View("Details", (new EquipmentService())
+                            .ToEquipmentDetailsViewModel(equipmentFormViewModel));
                     }
+
                     var equipment = _db.Equipments
                         .Include(e => e.Location)
                         .Where(e => e.Id == id)
@@ -217,105 +215,17 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         throw new HttpException(404, "Not Found");
                     }
 
-                    var updatedDetails = new List<string>();
-
-                    if (!string.Equals(equipment.AssetTag, normalizedAssetTag, StringComparison.OrdinalIgnoreCase))
+                    var updatedDetails = this.UpdateEquipmentDetails(normalizedAssetTag, ref equipment, equipmentFormViewModel);
+                    if (updatedDetails == null)
                     {
-                        equipment.AssetTag = normalizedAssetTag;
-                        updatedDetails.Add("Asset Tag");
+                        ModelState.AddModelError("StatusId", "Cannot change status to the selected value while the equipment is currently under repair.");
+
+                        ViewBag.OpenEditModal = true;
+                        return View("Details", (new EquipmentService())
+                            .ToEquipmentDetailsViewModel(equipmentFormViewModel));
                     }
 
-                    var normalizedEquipmentModel = equipmentFormViewModel.Model.Trim().ToUpperInvariant();
-                    if (!string.Equals(equipment.Model, normalizedEquipmentModel, StringComparison.Ordinal))
-                    {
-                        equipment.Model = normalizedEquipmentModel;
-                        updatedDetails.Add("Model");
-                    }
-
-                    if (equipment.TypeId != equipmentFormViewModel.TypeId)
-                    {
-                        equipment.TypeId = equipmentFormViewModel.TypeId;
-                        updatedDetails.Add("Type");
-                    }
-
-                    if (equipment.StatusId != equipmentFormViewModel.StatusId)
-                    {
-                        equipment.StatusId = equipmentFormViewModel.StatusId;
-                        updatedDetails.Add("Status");
-
-                        var inactiveStatusIds = EquipmentStatusEnum.GetInActiveIds();
-                        if (inactiveStatusIds.Contains(equipmentFormViewModel.StatusId))
-                        {
-                            // If status is being changed to an inactive status, check if it's currently under repair. If it is, prevent the update and show an error message.
-                            var isUnderRepair = equipment.StatusId.HasValue &&
-                                equipment.StatusId.Value == (int)EquipmentStatusEnum.UNDER_REPAIR;
-                            if (isUnderRepair)
-                            {
-                                TempData["alertModal"] = new AlertModalUtility()
-                                {
-                                    Title = "Error",
-                                    Message = "Equipment is currently under repair. Status cannot be updated to " + EquipmentStatusEnum.DisplayName(equipmentFormViewModel.StatusId),
-                                    Status = AlertModalStatus.Success
-                                };
-                                return View(equipmentFormViewModel);
-                            }
-                        }
-                    }
-
-                    var currentLocation = equipment.Location;
-
-                    EquipmentLocation equipmentLocation = null;
-                    var previousBuildingNumber = currentLocation?.BuildingNumber;
-                    var previousFloorNumber = currentLocation?.FloorNumber;
-                    var previousOffice = currentLocation?.Office;
-
-                    var hasCompleteLocationInfo = equipmentFormViewModel.BuildingNumber.HasValue &&
-                        equipmentFormViewModel.FloorNumber.HasValue &&
-                        !string.IsNullOrEmpty(equipmentFormViewModel.Office);
-                    if (hasCompleteLocationInfo)
-                    {
-                        equipmentLocation = new EquipmentLocation
-                        {
-                            BuildingNumber = equipmentFormViewModel.BuildingNumber.Value,
-                            FloorNumber = equipmentFormViewModel.FloorNumber.Value,
-                            Office = equipmentFormViewModel.Office.ToUpperInvariant(),
-                            IsActive = true
-                        };
-                    }
-
-                    var locationChanged = false;
-
-                    // Check if there's an existing location entry with the same details to prevent duplicates
-                    int locationRecordId = 0;
-                    if (equipmentLocation != null)
-                    {
-                        locationChanged =
-                            previousBuildingNumber != equipmentLocation.BuildingNumber ||
-                            previousFloorNumber != equipmentLocation.FloorNumber ||
-                            !string.Equals(previousOffice, equipmentLocation.Office, StringComparison.OrdinalIgnoreCase);
-
-                        locationRecordId = _db.EquipmentLocations
-                       .Where(l =>
-                           l.BuildingNumber == equipmentLocation.BuildingNumber &&
-                           l.FloorNumber == equipmentLocation.FloorNumber &&
-                           l.Office == equipmentLocation.Office
-                       )
-                       .Select(l => l.Id)
-                       .FirstOrDefault();
-                    }
-
-                    if (locationRecordId > 0)
-                    {
-                        // Refer to existing location entry if it already exists
-                        equipment.LocationId = locationRecordId;
-                    }
-                    else
-                    {
-                        // Create a new equipment location entry
-                        equipment.Location = equipmentLocation;
-                    }
-
-                    if (locationChanged)
+                    if (this.UpdateEquipmentLocation(ref equipment, equipmentFormViewModel))
                     {
                         updatedDetails.Add("Location");
                     }
@@ -372,8 +282,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     // Refresh list 
                     EquipmentHub.RefreshEquipmentList();
 
-                    ViewBag.CurrentUser = currentUser;
-
                     Log.Information($"Equipment entry with ID {equipment.Id} updated successfully by user ID {currentUser.Id}. Updated details: {string.Join(", ", updatedDetails)}");
                     TempData["alertModal"] = new AlertModalUtility()
                     {
@@ -396,11 +304,113 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     Log.Error(ex, $"An error occurred while editing equipment entry for user ID {GetAppUserSession()?.Id}");
                     ModelState.AddModelError("", "An error occurred while making a request: " + ex.Message);
 
-                    return View(equipmentFormViewModel);
+                    ViewBag.OpenEditModal = true;
+                    return View("Details", (new EquipmentService())
+                        .ToEquipmentDetailsViewModel(equipmentFormViewModel));
                 }
             }
         }
 
+        private List<string> UpdateEquipmentDetails(string normalizedAssetTag, ref Equipment equipment, EquipmentFormViewModel equipmentFormViewModel)
+        {
+            var updatedDetails = new List<string>();
+            if (!string.Equals(equipment.AssetTag, normalizedAssetTag, StringComparison.OrdinalIgnoreCase))
+            {
+                equipment.AssetTag = normalizedAssetTag;
+                updatedDetails.Add("Asset Tag");
+            }
+
+            var normalizedEquipmentModel = equipmentFormViewModel.Model.Trim().ToUpperInvariant();
+            if (!string.Equals(equipment.Model, normalizedEquipmentModel, StringComparison.Ordinal))
+            {
+                equipment.Model = normalizedEquipmentModel;
+                updatedDetails.Add("Model");
+            }
+
+            if (equipment.TypeId != equipmentFormViewModel.TypeId)
+            {
+                equipment.TypeId = equipmentFormViewModel.TypeId;
+                updatedDetails.Add("Type");
+            }
+
+            if (equipment.StatusId != equipmentFormViewModel.StatusId)
+            {
+                equipment.StatusId = equipmentFormViewModel.StatusId;
+                updatedDetails.Add("Status");
+
+                var inactiveStatusIds = EquipmentStatusEnum.GetInActiveIds();
+                if (inactiveStatusIds.Contains(equipmentFormViewModel.StatusId))
+                {
+                    // If status is being changed to an inactive status, check if it's currently under repair.
+                    // If it is, prevent the update and show an error message.
+                    var isUnderRepair = equipment.StatusId.HasValue &&
+                        equipment.StatusId.Value == (int)EquipmentStatusEnum.UNDER_REPAIR;
+                    if (isUnderRepair)
+                    {
+                        return null;
+                    }
+                }
+            }
+            return updatedDetails;
+        }
+
+        private bool UpdateEquipmentLocation(ref Equipment equipment, EquipmentFormViewModel equipmentFormViewModel)
+        {
+            var currentLocation = equipment.Location;
+
+            EquipmentLocation equipmentLocation = null;
+            var previousBuildingNumber = currentLocation?.BuildingNumber;
+            var previousFloorNumber = currentLocation?.FloorNumber;
+            var previousOffice = currentLocation?.Office;
+
+            var hasCompleteLocationInfo = equipmentFormViewModel.BuildingNumber.HasValue &&
+                equipmentFormViewModel.FloorNumber.HasValue &&
+                !string.IsNullOrEmpty(equipmentFormViewModel.Office);
+            if (hasCompleteLocationInfo)
+            {
+                equipmentLocation = new EquipmentLocation
+                {
+                    BuildingNumber = equipmentFormViewModel.BuildingNumber.Value,
+                    FloorNumber = equipmentFormViewModel.FloorNumber.Value,
+                    Office = equipmentFormViewModel.Office.ToUpperInvariant(),
+                    IsActive = true
+                };
+            }
+
+            var locationChanged = false;
+
+            // Check if there's an existing location entry with the same details to prevent duplicates
+            int locationRecordId = 0;
+            if (equipmentLocation != null)
+            {
+                locationChanged =
+                    previousBuildingNumber != equipmentLocation.BuildingNumber ||
+                    previousFloorNumber != equipmentLocation.FloorNumber ||
+                    !string.Equals(previousOffice, equipmentLocation.Office, StringComparison.OrdinalIgnoreCase);
+
+                locationRecordId = _db.EquipmentLocations
+               .Where(l =>
+                   l.BuildingNumber == equipmentLocation.BuildingNumber &&
+                   l.FloorNumber == equipmentLocation.FloorNumber &&
+                   l.Office == equipmentLocation.Office
+               )
+               .Select(l => l.Id)
+               .FirstOrDefault();
+            }
+
+            if (locationRecordId > 0)
+            {
+                // Refer to existing location entry if it already exists
+                equipment.LocationId = locationRecordId;
+            }
+            else
+            {
+                // Create a new equipment location entry
+                equipment.Location = equipmentLocation;
+            }
+
+            return locationChanged;
+        }
 
         [Authorize2]
         [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.STANDARD, AppUserRoleEnum.IT, AppUserRoleEnum.ADMIN })]
