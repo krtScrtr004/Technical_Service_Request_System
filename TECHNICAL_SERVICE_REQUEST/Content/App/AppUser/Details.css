@@ -176,9 +176,29 @@
 }
 
 .contact-grid,
+.office-grid,
 .registration-grid {
     grid-template-columns: repeat(2, 1fr);
 }
+
+    .contact-grid .value-pair,
+    .office-grid .value-pair {
+        display: flex;
+        align-items: center;
+        gap: var(--space);
+        background: #7783992b;
+        padding: 4px 8px;
+        border-radius: 4px;
+    }
+
+        .contact-grid .value-pair > .glyphicon,
+        .office-grid .value-pair > .glyphicon {
+            font-size: 2.2rem;
+            padding: 8px;
+            border: 1px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 10px 20px -8px rgb(0 0 0 / 0.25);
+        }
 
 @media (max-width: 991px) {
     .user-details-page {
@@ -194,6 +214,7 @@
     }
 
     .contact-grid,
+    .office-grid,
     .registration-grid {
         grid-template-columns: 1fr;
     }

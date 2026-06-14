@@ -105,6 +105,14 @@
     gap: var(--space);
 }
 
+.personal-information-panel .left-panel {
+    width: 60%;
+}
+
+.work-assignment-panel .left-panel {
+    width: 65%;
+}
+
 .personal-information-grid,
 .work-assignment-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -122,9 +130,20 @@
     border-radius: 50%;
 }
 
+@media (max-width: 1200px) {
+    .head-panel.bento-row {
+        flex-direction: column;
+    }
+}
+
 @media (max-width: 991px) {
     .bento-row {
         flex-direction: column;
+    }
+
+    .personal-information-panel .left-panel,
+    .work-assignment-panel .left-panel {
+        width: 100%;
     }
 }
 

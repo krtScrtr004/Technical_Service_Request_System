@@ -225,7 +225,7 @@
 
                 @* Generate Form Button *@
                 <a id="generate_tsrf_button"
-                   class="btn @generateTsrfButtonClass"
+                   class="btn btn-success @generateTsrfButtonClass"
                    href="@formLink">
                     <i class="glyphicon glyphicon-file"></i>
                     Generate TSRF
@@ -265,7 +265,7 @@
                         </p>
 
                         <div>
-                            <h6 class="value chip @getStatusChipClass(severityId) text-center">
+                            <h6 class="value chip @getStatusChipClass(statusId) text-center">
                                 <span class="status-dot"></span>
                                 <span id="status_container">@statusName</span>
                             </h6>
