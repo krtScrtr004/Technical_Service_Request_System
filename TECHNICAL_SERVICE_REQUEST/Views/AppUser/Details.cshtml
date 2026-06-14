@@ -5,6 +5,7 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/Content/App/AppUser/Details.css" type="text/css" />
+    <link rel="stylesheet" href="~/Content/App/ITAvailability/HistoryModal.css" type="text/css" />
 }
 
 @{
@@ -37,9 +38,12 @@
     var registrationDate = Model.Registration.RequestDate.HasValue
         ? Model.Registration.RequestDate.Value.ToString("MMMM dd, yyyy hh:mm tt")
         : "N/A";
-    var expiryDate = Model.User.ExpiryDate.HasValue
-        ? Model.User.ExpiryDate.Value.ToString("MMMM dd, yyyy hh:mm tt")
+    var registrationYear = Model.Registration.RequestDate.HasValue
+        ? Model.Registration.RequestDate.Value.ToString("yyyy")
         : "N/A";
+    var expiryDate = Model.User.ExpiryDate.HasValue
+? Model.User.ExpiryDate.Value.ToString("MMMM dd, yyyy hh:mm tt")
+: "N/A";
     var isUserIT = AppUserRoleEnum.IsIT(Model.User.RoleId);
     var userRoleName = Model.User.Role.Name;
 
@@ -118,17 +122,33 @@
                 </div>
             </section>
 
-            @if (isUserIT || (isAdmin && !isCurrentUser))
+            @if (isUserIT || isAdmin || !isCurrentUser)
             {
                 <section class="card-footer center-child">
                     @* Availability *@
                     @if (isUserIT)
                     {
-                        <a id="it_availability_button" href="@Url.Action("Manage", "ITAvailability", new { id = id })">
-                            <i class="glyphicon glyphicon-calendar"></i>
-                            Availability
-                        </a>
+                        if (isIT)
+                        {
+                            <a id="it_availability_button" href="@Url.Action("Manage", "ITAvailability", new { id = id })">
+                                <i class="glyphicon glyphicon-calendar"></i>
+                                Manage Unavailability
+                            </a>
+                        }
+                        else if (isAdmin)
+                        {
+                            Html.RenderPartial("~/Views/ITAvailability/Partial/_UnavailabilityHistoryModal.cshtml");
+                            <button type="button"
+                                    id="it_availability_button"
+                                    class="unset-button schedule-availability-toggle-button"
+                                    data-toggle="modal"
+                                    data-target="#schedule_unavailability_history_modal">
+                                <i class="glyphicon glyphicon-calendar"></i>
+                                See Unvailability History
+                            </button>
+                        }
                     }
+
 
                     @* Deactivate *@
                     @if (isAdmin && !isCurrentUser)
@@ -307,3 +327,14 @@
 
     </section>
 </section>
+
+@section Scripts {
+    <script>
+         const selectedITId = parseInt("@id", 10);
+         const registrationYear = parseInt("@registrationYear", 10);
+
+         const getBlockedDatesUrl = "@Url.Action("GetBlockedDates", "ITAvailability", new { id = id })";
+    </script>
+
+    <script type="module" src="~/Scripts/App/ITAvailability/InitializeHistory.js" defer></script>
+}

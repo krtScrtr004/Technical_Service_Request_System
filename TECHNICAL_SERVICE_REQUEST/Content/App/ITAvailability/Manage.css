@@ -1,4 +1,4 @@
-﻿.availaibility-container {
+﻿/*.availaibility-container {
     gap: 1.25rem;
     width: 100%;
     max-width: var(--max-width-wide);
@@ -46,76 +46,9 @@
         min-width: 0;
     }
 
-#datetime_picker {
-    width: 100%;
-}
 
-    #datetime_picker .datepicker {
-        font-size: 14px;
-        width: 100%;
-    }
 
-        #datetime_picker .datepicker-inline,
-        #datetime_picker .datepicker table {
-            width: 100%;
-            height: 400px;
-        }
 
-.rules-list {
-    margin-top: 1.25rem;
-    list-style-position: inside;
-    padding-left: 0.25rem;
-}
-
-    .rules-list,
-    .rules-list * {
-        font-size: 1.4rem;
-        line-height: 2.2rem;
-    }
-
-        .rules-list > i {
-            margin-right: 5px;
-        }
-
-.selected-date-badge-container {
-    flex: 1 1 360px;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    display: flex;
-    background: #f8fafc;
-    border: 1px solid #e5ebf1;
-    border-radius: 8px;
-}
-
-    .selected-date-badge-container > div {
-        flex: 1 1 auto;
-        min-height: 0;
-        height: 100%;
-        max-height: 100%;
-        width: 100%;
-        overflow-y: auto;
-        overflow-x: hidden;
-        padding: 1rem;
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-        align-content: start;
-        gap: 0.75rem;
-    }
-
-.selected-date-badge {
-    border-radius: 6px;
-    padding: 1.1rem 1.2rem;
-    background: linear-gradient(180deg, #2f4358, #26384a);
-    color: #fff;
-    box-shadow: 0 3px 10px rgba(22, 37, 54, 0.25);
-}
-
-    .selected-date-badge h3 {
-        font-size: 1.35rem;
-        margin: 0;
-        line-height: 1.35;
-    }
 
 .panel-footer.buttons-container {
     border-top: 1px solid #e5ebf1;
@@ -127,31 +60,7 @@
     gap: 0.75rem;
 }
 
-.availability-history-container {
-    width: 30%;
-    flex: 1;
-    min-width: 0;
-    padding: 1.5rem;
-    background: #fff;
-}
 
-.history-selects-container {
-    gap: 0.75rem;
-}
-
-    .history-selects-container .form-group {
-        flex: 1;
-        min-width: 0;
-    }
-
-.calendar-table {
-    height: 500px;
-}
-
-.blocked-date {
-    background: var(--warning);
-    color: #ffffff;
-}
 
 @media (max-width: 1200px) {
     .content-panel,
@@ -222,4 +131,110 @@
         .history-selects-container .form-group {
             margin-bottom: 8px;
         }
+}*/
+
+.it-availability-page,
+.availability-management-container,
+.availability-management-container > .left-panel,
+.availability-management-container > .right-panel {
+    gap: var(--space);
 }
+
+#schedule_unavailability_history_button {
+    color: #666262;
+    float: right;
+}
+
+.calendar-selection {
+    height: fit-content;
+}
+
+#datetime_picker {
+    width: 100%;
+}
+
+    #datetime_picker .datepicker {
+        font-size: 14px;
+        width: 100%;
+    }
+
+        #datetime_picker .datepicker-inline,
+        #datetime_picker .datepicker table {
+            width: 100%;
+            height: 400px;
+        }
+
+            #datetime_picker .datepicker table > tbody {
+                background: #fff;
+            }
+
+.rule-list-container {
+    margin-top: 10px;
+}
+
+.rules-list {
+    list-style-position: inside;
+    padding-left: 0.25rem;
+}
+
+    .rules-list,
+    .rules-list * {
+        font-size: 1.6rem;
+        line-height: 2.5rem;
+    }
+
+        .rules-list > i {
+            margin-right: 5px;
+        }
+
+.selected-date-badge-container {
+    flex: 1 1 360px;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    background: #f8fafc;
+    border: 1px solid #e5ebf1;
+    border-radius: 8px;
+    padding: var(--space);
+}
+
+    .selected-date-badge-container > .well {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        max-height: 100%;
+        width: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+        align-content: start;
+        gap: 0.75rem;
+        margin-bottom: 0;
+    }
+
+.selected-date-badge {
+    border-radius: 6px;
+    padding: 1.1rem 1.2rem;
+    background: linear-gradient(180deg, #2f4358, #26384a);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(22, 37, 54, 0.25);
+}
+
+    .selected-date-badge h3 {
+        font-size: 1.35rem;
+        margin: 0;
+        line-height: 1.35;
+    }
+
+.availability-management-container > .right-panel .buttons {
+    gap: 1rem;
+}
+
+@media (max-width: 991px) {
+    .availability-management-container {
+        flex-direction: column;
+    }
+}
+

@@ -94,11 +94,13 @@
         // Fill days of the month
         for (let day = 1; day <= daysInMonth; day++) {
             const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const isBlocked = blockedDates.includes(dateStr);
 
             // Check if the date is blocked and apply the appropriate class
-            const isBlockedClass = blockedDates.includes(dateStr) ? "blocked-date" : "";
-            const isBlockedTitle = blockedDates.includes(dateStr) ? "This date was marked as blocked" : "";
+            const isBlockedClass = isBlocked ? "blocked-date" : "";
+            const isBlockedTitle = isBlocked ? "This date was marked as unavailable" : "";
             html += `<td class="${isBlockedClass} text-center" title="${isBlockedTitle}">
+                        ${isBlocked ? '<i class="glyphicon glyphicon-remove-circle"></i>' : ''}
                         ${day}
                     </td>`;
 
@@ -150,5 +152,4 @@
     }).fail(function(error) {
         console.error('SignalR connection failed:', error);
     });
-
 });

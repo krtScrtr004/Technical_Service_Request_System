@@ -404,6 +404,7 @@
   <ItemGroup>
     <Content Include="Content\App\Account\Login.css" />
     <Content Include="Content\App\component.css" />
+    <Content Include="Content\App\ITAvailability\HistoryModal.css" />
     <Content Include="Content\App\override.css" />
     <Content Include="Content\App\Dashboard\Index.css" />
     <Content Include="Content\App\Equipment\CreateEditForm.css" />
@@ -3456,7 +3457,6 @@
     <Content Include="Views\Notification\Index.cshtml" />
     <Content Include="Views\Notification\Partial\_HeaderNotificationBadge.cshtml" />
     <Content Include="Views\Notification\Partial\_NotificationList.cshtml" />
-    <Content Include="Views\ITAvailability\Manage.cshtml" />
     <Content Include="Views\Shared\_Header.cshtml" />
     <Content Include="Views\Dashboard\Index.cshtml" />
     <Content Include="Views\Error\NotFound.cshtml" />
@@ -3487,6 +3487,8 @@
     <Content Include="Views\Request\Details.cshtml" />
     <Content Include="Views\AppUser\Create.cshtml" />
     <Content Include="Views\AppUser\Success.cshtml" />
+    <Content Include="Views\ITAvailability\Manage.cshtml" />
+    <Content Include="Views\ITAvailability\Partial\_UnavailabilityHistoryModal.cshtml" />
     <None Include="Web.config.template">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

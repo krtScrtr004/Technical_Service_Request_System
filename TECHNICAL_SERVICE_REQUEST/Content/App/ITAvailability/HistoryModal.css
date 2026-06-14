@@ -1,0 +1,63 @@
+﻿.availability-history-container {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+    padding: 1.5rem;
+    background: #fff;
+}
+
+.history-selects-container {
+    gap: 0.75rem;
+}
+
+    .history-selects-container .form-group {
+        flex: 1;
+        min-width: 0;
+    }
+
+.calendar-table {
+    height: 500px;
+}
+
+    .calendar-table * {
+        font-size: 1.5rem;
+    }
+
+    .calendar-table th {
+        background: var(--success);
+        color: #fff;
+    }
+
+.blocked-date {
+    background: var(--danger);
+    color: var(--default);
+}
+
+.blocked-date-color-code {
+    height: 10px;
+    width: 10px;
+    background: var(--danger);
+}
+
+.schedule-availability-toggle-button {
+    cursor: pointer;
+        color: var(--primary);
+}
+
+    .schedule-availability-toggle-button:hover {
+        text-decoration: underline;
+        color: #081b39
+    }
+
+#schedule_unavailability_history_modal {
+    padding: 0;
+}
+
+    #schedule_unavailability_history_modal .close {
+        color: var(--danger);
+        opacity: 0.8;
+    }
+
+        #schedule_unavailability_history_modal .close:hover {
+            opacity: 1;
+        }
