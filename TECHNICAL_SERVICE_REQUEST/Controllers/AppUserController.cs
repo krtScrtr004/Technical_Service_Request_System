@@ -294,6 +294,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
         [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.STANDARD, AppUserRoleEnum.IT, AppUserRoleEnum.ADMIN })]
         public ActionResult Success(string userId)
         {
+            // TODO: Send the link to the user for their successful account creation review
             try
             {
                 // Decrypt the user ID from the query string

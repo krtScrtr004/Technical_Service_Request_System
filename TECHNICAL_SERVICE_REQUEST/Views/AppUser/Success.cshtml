@@ -1,6 +1,6 @@
 ﻿@model TECHNICAL_SERVICE_REQUEST.Models.AppUserCreateViewModel
 
-@{ 
+@{
     ViewBag.Title = "User Creation Success";
 
     var id = Model.User.Id;
@@ -9,6 +9,7 @@
         Model.User.LastName.Trim() + " " +
         Model.User.ExtensionName?.Trim();
     var email = Model.User.Email.Trim();
+    var contactNumber = Model.User.ContactNumber.Trim();
     var roleName = Model.User.Role.Name.Trim();
     var office = Model.User.Office.Trim().ToUpperInvariant();
     var position = Model.User.Position.Trim().ToUpperInvariant();
@@ -26,93 +27,198 @@
     <link rel="stylesheet" href="~/Content/App/AppUser/Success.css" type="text/css" />
 }
 
-<section class="container center-child user-success-page">
-    <div class="panel panel-primary success-panel">
-
-        @* Heading *@
-        <section class="panel-heading">
-            <h3 class="panel-title">
-                <i class="glyphicon glyphicon-ok-sign"></i>
-                Account Registration Successful
-            </h3>
-        </section>
-
-        @* Body *@
-        <section class="panel-body">
-            <div class="alert alert-success" role="alert">
-                The account was created successfully.
+<section class="user-creation-success-page flex-col container">
+    @* Head Panel *@
+    <section class="head-panel bento-row">
+        <section class="panel">
+            <div class="panel-body flex-col flex-child-center-v full-body-content">
+                <div class="chip chip-success">
+                    <i class="glyphicon glyphicon-check"></i>
+                    Account Registration Successful
+                </div>
+                <h3 class="page-name text-primary bold-text">Registration Completed</h3>
+                <p class="page-description text-success">The account was created successfully.</p>
             </div>
+        </section>
+    </section>
 
-            <h4 class="center-text success-subtitle">
-                ACCOUNT INFORMATION
-            </h4>
+    @* Account Identity *@
+    <section class="account-identity-panel bento-row flex-row">
+        <section class="left-panel panel">
+            <div class="panel-body">
+                <div>
+                    <h5 class="text-primary bold-text">ACCOUNT IDENTITY</h5>
+                    <p class="light-text">Secured profile credentials registered and stored.</p>
+                </div>
 
-            <div class="table-responsive">
-                <table class="table table-bordered table-striped success-table stack-on-mobile">
-                    <tbody>
+                <div class="value-pair">
+                    <h5 class="label text-uppercase">Full Name</h5>
+                    <h3 class="value bold-text text-primary">@fullName</h3>
+                </div>
 
-                        @* Full Name *@
-                        <tr>
-                            <th>Full Name</th>
-                            <td colspan="3">@fullName</td>
-                        </tr>
+                <section class="account-identity-grid grid">
+                    @* Email *@
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Email</p>
+                        <h4 class="value">@email</h4>
+                    </div>
 
-                        <tr>
-                            @* Email Address *@
-                            <th>Email Address</th>
-                            <td>@email</td>
-
-                            @* User Type *@
-                            <th>User Type</th>
-                            <td>@roleName</td>
-                        </tr>
-
-                        <tr>
-                            @* Office *@
-                            <th>Office</th>
-                            <td>@office</td>
-
-                            @* Position *@
-                            <th>Position</th>
-                            <td>@position</td>
-                        </tr>
-
-                        <tr>
-                            @* Registration Date *@
-                            <th>Registration Date</th>
-                            <td>
-                                @registrationDate
-                            </td>
-
-                            @* Expiry Date *@
-                            <th>Expiry Date</th>
-                            <td>
-                                @expiryDate
-                            </td>
-                        </tr>
-
-                        <tr>
-                            @* Default Password *@
-                            <th>Default Password</th>
-                            <td colspan="3">
-                                <span class="label label-danger credential-chip">@code</span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-
+                    @* Contact Number *@
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Contact Number</p>
+                        <h4 class="value">@contactNumber</h4>
+                    </div>
+                </section>
             </div>
         </section>
 
-        @* Footer *@
-        <section class="panel-footer success-footer-actions">
-            <div class="text-right">
-                <a href="@Url.Action("Details", "AppUser", new { id = id })" class="btn btn-primary">
-                    Done
-                </a>
+        <section class="right-panel panel flex-1">
+            <div class="panel-body">
+                <div>
+                    <h5 class="text-primary bold-text">DEFAULT SECURITY KEY</h5>
+                    <p class="light-text">Temporary security clearance credentials.</p>
+                </div>
+
+                @* Default Password *@
+                <div class="default-password-container value-pair">
+                    <h5 class="label text-uppercase">Default Password</h5>
+
+                    <div>
+                        <div class="value-container bg-danger inline-block">
+                            <h4 class="value bold-text">@code</h4>
+                        </div>
+                        <i id="copy_password_button" class="glyphicon glyphicon-duplicate inline" role="button"></i>
+                    </div>
+
+                    <div class="copy-alert alert alert-success no-display" role="alert">Default Password Copied Successfully!</div>
+                    <div class="copy-alert alert alert-danger no-display" role="alert">Default Password FAILED To Copy!</div>
+                </div>
+            </div>
+        </section>
+    </section>
+
+    @* Secondary Account Identity *@
+    <section class="secondary-account-identity-panel bento-row flex-row">
+        <section class="left-panel panel">
+            <div class="panel-body">
+                <div>
+                    <h5 class="text-primary bold-text">WORK ASSIGNMENT</h5>
+                    <p class="light-text">Assigned structural department parameters.</p>
+                </div>
+
+                <section class="secondary-account-identity-grid grid">
+                    @* Office *@
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Office</p>
+                        <h4 class="value">
+                            <i class="glyphicon glyphicon-home"></i>
+                            @office
+                        </h4>
+                    </div>
+
+                    @* Posiotn *@
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Position</p>
+                        <h4 class="value">
+                            <i class="glyphicon glyphicon-credit-card"></i>
+                            @position
+                        </h4>
+                    </div>
+                </section>
             </div>
         </section>
 
-    </div>
+        <section class="right-panel panel flex-1">
+            <div class="panel-body">
+                <div>
+                    <h5 class="text-primary bold-text">ACTIVE TERM PARAMETERS</h5>
+                    <p class="light-text">Account validity and duration controls.</p>
+                </div>
+
+                <section class="term-parameters-grid grid">
+                    @* Registration Date *@
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Registration Date</p>
+                        <h4 class="value">
+                            <i class="glyphicon glyphicon-calendar"></i>
+                            @registrationDate
+                        </h4>
+                    </div>
+
+                    @* Expiry Date *@
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Expiration Date</p>
+                        <h4 class="value">
+                            <i class="glyphicon glyphicon-hourglass"></i>
+                            @expiryDate
+                        </h4>
+                    </div>
+                </section>
+
+                @* Role *@
+                <div>
+                    <p class="text-primary text-uppercase">USER TYPE PRIVILEGE:</p>
+                    <span class="chip chip-success">
+                        <i class="glyphicon glyphicon-lock"></i>
+                        @roleName
+                    </span>
+                </div>
+            </div>
+        </section>
+    </section>
+
+    @* Buttons *@
+    <section class="buttons-panel panel">
+        <div class="panel-body">
+            <div class="buttons-container flex-row flex-space-between">
+                <section class="info center-child">
+                    <span class="status-dot"></span>
+                    <p class="inline">
+                        Synchronized profile logs for: <strong>@fullName</strong>
+                    </p>
+                </section>
+
+                <section class="center-child">
+                    <a href="@Url.Action("Index", "Dashboard")" class="btn btn-primary">
+                        <i class="glyphicon glyphicon-thumbs-up"></i>
+                        Done
+                    </a>
+                </section>
+            </div>
+
+        </div>
+    </section>
 </section>
 
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            if (!navigator.clipboard) {
+                console.error("Clipboard API not supported");
+                return;
+            }
+
+            const $button = $("#copy_password_button");
+            if ($button.length === 0) {
+                console.warn("Copy default password not found");
+                return;
+            }
+            const $successAlert = $(".copy-alert.alert-success");
+            const $failAlert = $(".copy-alert.alert-danger");
+
+            $button.on("click", function () {
+                navigator
+                    .clipboard
+                    .writeText("@code")
+                    .then(() => {
+                        $successAlert.removeClass("no-display")
+                        $failAlert.addClass("no-display")
+                    })
+                    .catch(() => {
+                        $failAlert.removeClass("no-display")
+                        $successAlert.addClass("no-display")
+                    })
+            });
+        })
+    </script>
+}
