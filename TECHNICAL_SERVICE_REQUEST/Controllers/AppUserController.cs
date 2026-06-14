@@ -289,6 +289,161 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             }
         }
 
+        [Route("Edit/{id}")]
+        [Authorize2]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Edit(AppUserEditViewModel appUserEditViewModel, int id)
+        {
+            var user = _db.AppUsers.FirstOrDefault(i => i.Id == id);
+            using (var transaction = _db.Database.BeginTransaction())
+            {
+                try
+                {
+                    if (id < 1)
+                    {
+                        throw new Exception("Invalid user request Id.");
+                    }
+
+                    if (user == null)
+                    {
+                        throw new Exception("User not found.");
+                    }
+
+                    var hasUpdated = false;
+                    var oldFirstName = user.FirstName;
+                    var oldMiddleName = user.MiddleName;
+                    var oldLastName = user.LastName;
+                    var oldExtensionName = user.ExtensionName;
+                    var oldEmail = user.Email;
+                    var oldContactNumber = user.ContactNumber;
+                    var oldOffice = user.Office;
+                    var oldPosition = user.Position;
+
+                    if (appUserEditViewModel.FirstName != oldFirstName)
+                    {
+                        user.FirstName = appUserEditViewModel.FirstName.Trim().ToUpper();
+                        hasUpdated = true;
+                    }
+                    if (appUserEditViewModel.MiddleName != oldMiddleName)
+                    {
+                        user.MiddleName = appUserEditViewModel.MiddleName?.Trim().ToUpper();
+                        hasUpdated = true;
+                    }
+                    if (appUserEditViewModel.LastName != oldLastName)
+                    {
+                        user.LastName = appUserEditViewModel.LastName.Trim().ToUpper();
+                        hasUpdated = true;
+                    }
+                    if (appUserEditViewModel.ExtensionName != oldExtensionName)
+                    {
+                        user.ExtensionName = appUserEditViewModel.ExtensionName?.Trim().ToUpper();
+                        hasUpdated = true;
+                    }
+                    if (appUserEditViewModel.Email != oldEmail)
+                    {
+                        // Check if email is already taken by another user
+                        var isEmailTaken = _db.AppUsers
+                            .Count(i => i.Id != id && i.Email == appUserEditViewModel.Email);
+                        if (isEmailTaken > 0)
+                        {
+                            TempData["alertModal"] = new AlertModalUtility()
+                            {
+                                Title = "Error",
+                                Message = "Email has already been taken.",
+                                Status = AlertModalStatus.Error
+                            };
+                            throw new Exception("Email has already been taken.");
+                        }
+                        user.Email = appUserEditViewModel.Email.Trim().ToLower();
+                        hasUpdated = true;
+                    }
+                    if (appUserEditViewModel.ContactNumber != oldContactNumber)
+                    {
+                        user.ContactNumber = appUserEditViewModel.ContactNumber.Trim();
+                        hasUpdated = true;
+                    }
+                    if (appUserEditViewModel.Office != oldOffice)
+                    {
+                        user.Office = appUserEditViewModel.Office.Trim();
+                        hasUpdated = true;
+                    }
+                    if (appUserEditViewModel.Position != oldPosition)
+                    {
+                        user.Position = appUserEditViewModel.Position.Trim();
+                        hasUpdated = true;
+                    }
+
+                    // Update the password if it has been changed
+                    if (!string.IsNullOrEmpty(appUserEditViewModel.Password))
+                    {
+                        UpdateUserPassword(user, appUserEditViewModel.Password);
+                        hasUpdated = true;
+                    }
+
+                    if (hasUpdated)
+                    {
+                        _db.SaveChanges();
+                        transaction.Commit();
+                    }
+
+                    Log.Information($"User information with id: {id} updated successfully.");
+                }
+                catch (Exception ex)
+                {
+                    transaction.Rollback();
+                    if (user != null && !string.IsNullOrEmpty(appUserEditViewModel.Password))
+                    {
+                        RollbackUserPassword(new AppUser
+                        {
+                            Email = appUserEditViewModel.Email
+                        }, user?.Code);
+                    }
+
+                    Log.Error(ex, $"An error occurred while editing user with ID {id} by user ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
+                }
+                return RedirectToAction("Details", new { id = id });
+            }
+        }
+
+        private void UpdateUserPassword(AppUser user, string newPassword)
+        {
+            var appUser = UserManager.FindByEmail(user.Email);
+            if (appUser == null)
+            {
+                throw new Exception("Associated application user not found.");
+            }
+            var token = UserManager.GeneratePasswordResetToken(appUser.Id);
+            var result = UserManager.ResetPassword(appUser.Id, token, newPassword);
+            if (!result.Succeeded)
+            {
+                throw new Exception("Failed to reset password: " + string.Join(", ", result.Errors));
+            }
+        }
+
+        private void RollbackUserPassword(AppUser user, string oldPassword)
+        {
+            var appUser = UserManager.FindByEmail(user.Email);
+            if (appUser == null)
+            {
+                Log.Error($"Rollback failed: Associated application user not found for email {user.Email}");
+                return;
+            }
+            try
+            {
+                var token = UserManager.GeneratePasswordResetToken(appUser.Id);
+                var result = UserManager.ResetPassword(appUser.Id, token, oldPassword);
+                if (!result.Succeeded)
+                {
+                    Log.Error($"Rollback failed: Unable to reset password for user with email {user.Email}. Errors: {string.Join(", ", result.Errors)}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"An error occurred while rolling back password for user with email {user.Email}: {ex.Message}");
+            }
+        }
+
         [Route("Success/")]
         [Authorize2]
         [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.STANDARD, AppUserRoleEnum.IT, AppUserRoleEnum.ADMIN })]

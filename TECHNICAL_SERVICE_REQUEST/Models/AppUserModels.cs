@@ -126,9 +126,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Models
 
     public class AppUserEditViewModel
     {
-        public AppUser User { get; set; }
-        public AppUserRegistration Registration { get; set; }
-
         [Required]
         [Display(Name = "First Name")]
         [MinLength(length: 1, ErrorMessage = "The minimum length is 1.")]
@@ -189,7 +186,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Models
         [RegularExpression("^[a-zA-Z0-9\\s\\-\\.]+$", ErrorMessage = "Position field must contain only letters, numbers, spaces, hyphens, and periods.")]
         public string Position { get; set; }
 
-        [Required]
         [Display(Name = "Password")]
         [DataType(DataType.Password)]
         [MinLength(length: 6, ErrorMessage = "The minimum length is 6.")]
