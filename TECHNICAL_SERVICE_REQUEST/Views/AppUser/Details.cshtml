@@ -1,10 +1,13 @@
 ﻿@model TECHNICAL_SERVICE_REQUEST.Models.AppUserDetailsViewModel
+@using TECHNICAL_SERVICE_REQUEST.Models
 @using TECHNICAL_SERVICE_REQUEST.Enumerables
 @using TECHNICAL_SERVICE_REQUEST.Core
+@using TECHNICAL_SERVICE_REQUEST.Services
 @using TECHNICAL_SERVICE_REQUEST.Utilities
 
 @section Styles {
     <link rel="stylesheet" href="~/Content/App/AppUser/Details.css" type="text/css" />
+    <link rel="stylesheet" href="~/Content/App/AppUser/Edit.css" type="text/css" />
     <link rel="stylesheet" href="~/Content/App/ITAvailability/HistoryModal.css" type="text/css" />
 }
 
@@ -155,10 +158,14 @@
                     {
                         Html.RenderPartial(
                             "~/Views/AppUser/Partial/_DeactivateUser.cshtml",
-                            new TECHNICAL_SERVICE_REQUEST.Models.AppUserDeactivationViewModel { User = Model.User }
+                            new AppUserDeactivationViewModel { User = Model.User }
                         );
 
-                        <button id="deactivate_user_button" type="button" class="unset-button" data-toggle="modal" data-target="#deactivate_user_modal">
+                        <button id="deactivate_user_button"
+                                type="button"
+                                class="unset-button"
+                                data-toggle="modal"
+                                data-target="#deactivate_user_modal">
                             <i class="glyphicon glyphicon-ban-circle"></i>
                             Deactivate
                         </button>
@@ -179,13 +186,19 @@
                         <p>Core Directory User Details</p>
                     </div>
                 </div>
-
-                @* TODO: Implement user information update feature *@
-                @if (isAdmin)
+                
+                @* Edit Profile *@
+                @if (isAdmin || isCurrentUser)
                 {
-                    Html.RenderPartial("~/Views/AppUser/Partial/_ManagePrivilegeModal.cshtml", Model.User);
+                    Html.RenderPartial(
+                        "~/Views/AppUser/Partial/_EditUserInformation.cshtml",
+                        AppUserService.ToAppUserEditViewModel(Model.User)
+                    );
 
-                    <button id="edit_user_button" class="button btn">
+                    <button id="edit_user_information_button"
+                            class="button btn"
+                            data-toggle="modal"
+                            data-target="#edit_user_information_modal">
                         <i class="glyphicon glyphicon-pencil"></i>
                         Edit
                     </button>
@@ -277,7 +290,12 @@
 
                 @if (isAdmin)
                 {
-                    <button id="manage_privilege_button" type="button" class="button btn" data-toggle="modal" data-target="#manage_privilege_modal">
+                    Html.RenderPartial("~/Views/AppUser/Partial/_ManagePrivilegeModal.cshtml", Model.User);
+                    <button id="manage_privilege_button"
+                            type="button"
+                            class="button btn"
+                            data-toggle="modal"
+                            data-target="#manage_privilege_modal">
                         <i class="glyphicon glyphicon-pencil"></i>
                         Manage
                     </button>
@@ -330,10 +348,19 @@
 
 @section Scripts {
     <script>
-         const selectedITId = parseInt("@id", 10);
-         const registrationYear = parseInt("@registrationYear", 10);
+        const selectedITId = parseInt("@id", 10);
+        const registrationYear = parseInt("@registrationYear", 10);
 
-         const getBlockedDatesUrl = "@Url.Action("GetBlockedDates", "ITAvailability", new { id = id })";
+        const getBlockedDatesUrl = "@Url.Action("GetBlockedDates", "ITAvailability", new { id = id })";
+
+        $(document).ready(function () {
+            @if (ViewBag.OpenEditModal == true)
+            {
+                <text>
+                    $("#edit_user_information_modal").modal("show");
+                </text>
+            }
+        })
     </script>
 
     <script type="module" src="~/Scripts/App/ITAvailability/InitializeHistory.js" defer></script>

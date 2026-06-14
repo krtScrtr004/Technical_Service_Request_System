@@ -1,0 +1,34 @@
+﻿#edit_user_information_modal .grid {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+#edit_user_information_modal .form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+#edit_user_information_modal fieldset {
+    border: 1px solid var(--default);
+    border-radius: 5px;
+    padding: 1rem;
+}
+
+#edit_user_information_modal input {
+    font-size: 1.5rem;
+    letter-spacing: 0.8px;
+    border-radius: 3px;
+    padding: 5px;
+    border: 1px solid var(--default);
+    width: 100%;
+}
+
+.field-validation-error {
+    font-size: 1.1rem;
+    margin-top: 5px;
+}
+
+@media (max-width: 480px) {
+    #edit_user_information_modal .grid {
+        grid-template-columns: 1fr;
+    }
+}

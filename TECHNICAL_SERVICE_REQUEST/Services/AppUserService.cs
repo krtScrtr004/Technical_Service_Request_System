@@ -8,20 +8,20 @@ namespace TECHNICAL_SERVICE_REQUEST.Services
 {
     public class AppUserService
     {
-        public static AppUserEditViewModel ToAppUserEditViewModel(AppUserDetailsViewModel userDetails)
+        public static AppUserEditViewModel ToAppUserEditViewModel(AppUser userDetails)
         {
             return new AppUserEditViewModel
             {
-                Id = userDetails.User.Id,
-                FirstName = userDetails.User.FirstName,
-                LastName = userDetails.User.LastName,
-                MiddleName = userDetails.User.MiddleName,
-                ExtensionName = userDetails.User.ExtensionName,
-                Email = userDetails.User.Email,
-                ContactNumber = userDetails.User.ContactNumber,
-                Office = userDetails.User.Office,
-                Position = userDetails.User.Position,
-                ExpiryDate = userDetails.User.ExpiryDate
+                Id = userDetails.Id,
+                FirstName = userDetails.FirstName,
+                LastName = userDetails.LastName,
+                MiddleName = userDetails.MiddleName,
+                ExtensionName = userDetails.ExtensionName,
+                Email = userDetails.Email,
+                ContactNumber = userDetails.ContactNumber,
+                Office = userDetails.Office,
+                Position = userDetails.Position,
+                ExpiryDate = userDetails.ExpiryDate
             };
         }
     }

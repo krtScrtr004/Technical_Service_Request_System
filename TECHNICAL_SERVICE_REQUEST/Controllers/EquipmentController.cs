@@ -50,7 +50,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 {
                     var errors = GetModelStateErrors();
                     Log.Warning($"Model state is invalid: {errors}");
-                    return View(equipmentFormViewModel);
+                    return View(equipmentFormViewModel); // TODO: Fix this
                 }
 
                 try

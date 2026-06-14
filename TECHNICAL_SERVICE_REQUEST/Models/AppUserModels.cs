@@ -126,6 +126,8 @@ namespace TECHNICAL_SERVICE_REQUEST.Models
 
     public class AppUserEditViewModel
     {
+        public int Id { get; set; }
+
         [Required]
         [Display(Name = "First Name")]
         [MinLength(length: 1, ErrorMessage = "The minimum length is 1.")]
@@ -187,15 +189,20 @@ namespace TECHNICAL_SERVICE_REQUEST.Models
         public string Position { get; set; }
 
         [Display(Name = "Password")]
-        [DataType(DataType.Password)]
         [MinLength(length: 6, ErrorMessage = "The minimum length is 6.")]
         [MaxLength(100, ErrorMessage = "The maximum length is 100.")]
         [RegularExpression(ValueConstants.VALID_PASSWORD_REGEX,
             ErrorMessage = ValueConstants.VALID_PASSWORD_REGEX_MESSAGE)]
         public string Password { get; set; }
 
+        [Display(Name = "Expiry Date")]
         [DataType(DataType.DateTime)]
         public DateTime? ExpiryDate { get; set; }
+
+        [Required]
+        [Display(Name = "Confirm Password")]
+        [DataType(DataType.Password)]
+        public string ConfirmPassword { get; set; }
     }
 
     public class AppUserVerifyAccountModel

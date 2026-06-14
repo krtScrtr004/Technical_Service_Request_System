@@ -2,6 +2,7 @@
 using Microsoft.Ajax.Utilities;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNet.Identity.EntityFramework;
+using Microsoft.AspNet.Identity.Owin;
 using Serilog;
 using System;
 using System.Collections.Generic;
@@ -289,15 +290,161 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             }
         }
 
+        private void CreateApplicationUser(ref AppUserCreateViewModel model, AppUser appUser, string code)
+        {
+            var previousValidator = UserManager.UserValidator;
+            bool roleCreatedByThisCall = false;
+            string roleName = AppUserRoleEnum.DisplayName(appUser.RoleId);
+
+            try
+            {
+                using (var userStore = new UserStore<ApplicationUser>(_db))
+                using (var localUserManager = new UserManager<ApplicationUser>(userStore))
+                {
+                    // Permit special chars for this operation only
+                    localUserManager.UserValidator = new UserValidator<ApplicationUser>(localUserManager)
+                    {
+                        AllowOnlyAlphanumericUserNames = false,
+                        RequireUniqueEmail = true
+                    };
+
+                    var username = model.Email;
+                    var pass = code;
+                    var user = new ApplicationUser() { UserName = username, Email = model.Email };
+
+                    var result = localUserManager.Create(user, pass);
+                    if (!result.Succeeded)
+                    {
+                        throw new InvalidOperationException("Create user failed: " + string.Join(", ", result.Errors));
+                    }
+
+                    var roleManager = new RoleManager<IdentityRole>(new RoleStore<IdentityRole>(_db));
+                    if (!roleManager.RoleExists(roleName))
+                    {
+                        var createRoleResult = roleManager.Create(new IdentityRole(roleName));
+                        if (!createRoleResult.Succeeded)
+                            throw new InvalidOperationException("Create role failed: " + string.Join(", ", createRoleResult.Errors));
+                        roleCreatedByThisCall = true;
+                    }
+
+                    var createdUser = localUserManager.FindByEmail(user.Email);
+                    if (createdUser == null)
+                    {
+                        throw new InvalidOperationException("Created user not found in DB.");
+                    }
+
+                    var addRoleResult = localUserManager.AddToRole(createdUser.Id, roleName);
+                    if (!addRoleResult.Succeeded)
+                    {
+                        throw new InvalidOperationException("AddToRole failed: " + string.Join(", ", addRoleResult.Errors));
+                    }
+                }
+            }
+            catch
+            {
+                // Attempt to rollback partial changes
+                try
+                {
+                    RollbackCreatedUser(model.Email, roleName, roleCreatedByThisCall);
+                }
+                catch
+                {
+                    Log.Error("An error occured while attempting to rollback created asp user. Email: " + model.Email);
+                }
+
+                throw; // rethrow to caller so they know operation failed
+            }
+            finally
+            {
+                // restore the original validator
+                UserManager.UserValidator = previousValidator;
+            }
+        }
+
+        private void RollbackCreatedUser(string userName, string roleName, bool roleCreatedByThisCall)
+        {
+            // find user
+            var user = UserManager.FindByName(userName);
+            if (user != null)
+            {
+                // remove role assignment(s)
+                if (UserManager.IsInRole(user.Id, roleName))
+                {
+                    UserManager.RemoveFromRole(user.Id, roleName);
+                }
+
+                // delete user (removes AspNetUser*, claims/logins)
+                UserManager.Delete(user);
+            }
+
+            // remove role if we created it here and it's unused
+            if (roleCreatedByThisCall)
+            {
+                var rm = new RoleManager<IdentityRole>(new RoleStore<IdentityRole>(_db));
+                var role = rm.FindByName(roleName);
+                if (role != null)
+                {
+                    // only delete if no users assigned
+                    var usersInRole = _db.Set<IdentityUserRole>().Any(ur => ur.RoleId == role.Id);
+                    if (!usersInRole)
+                    {
+                        rm.Delete(role);
+                    }
+                }
+            }
+        }
+
+        private void UpdateUserRoles(AppUser appUser, string privilegeName)
+        {
+            var user = UserManager.FindByEmail(appUser.Email);
+            if (user != null)
+            {
+                // ensure role exists
+                var roleManager = new RoleManager<IdentityRole>(new RoleStore<IdentityRole>(_db));
+                if (!roleManager.RoleExists(privilegeName))
+                {
+                    var createRoleResult = roleManager.Create(new IdentityRole(privilegeName));
+                    if (!createRoleResult.Succeeded)
+                    {
+                        throw new Exception("Failed to create role: " + string.Join(", ", createRoleResult.Errors));
+                    }
+                }
+
+                // remove all current roles (or remove specific ones)
+                var currentRoles = UserManager.GetRoles(user.Id).ToArray();
+                if (currentRoles.Any())
+                {
+                    var removeResult = UserManager.RemoveFromRoles(user.Id, currentRoles);
+                    if (!removeResult.Succeeded)
+                    {
+                        throw new Exception("Failed to remove user roles: " + string.Join(", ", removeResult.Errors));
+                    }
+                }
+
+                // add new role
+                var addResult = UserManager.AddToRole(user.Id, privilegeName);
+                if (!addResult.Succeeded)
+                {
+                    throw new Exception("Failed to add role: " + string.Join(", ", addResult.Errors));
+                }
+
+                // Update security stamp to invalidate existing cookies (forces re-login on all devices)
+                UserManager.UpdateSecurityStamp(user.Id);
+            }
+        }
+
         [Route("Edit/{id}")]
         [Authorize2]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public ActionResult Edit(AppUserEditViewModel appUserEditViewModel, int id)
         {
-            var user = _db.AppUsers.FirstOrDefault(i => i.Id == id);
             using (var transaction = _db.Database.BeginTransaction())
             {
+                var userSession = GetAppUserSession();
+
+                var user = _db.AppUsers.FirstOrDefault(i => i.Id == id);
+                var registration = _db.AppUserRegistrations.FirstOrDefault(i => i.Id == user.RegistrationId);
                 try
                 {
                     if (id < 1)
@@ -305,89 +452,33 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         throw new Exception("Invalid user request Id.");
                     }
 
-                    if (user == null)
+                    if (user == null || registration == null)
                     {
                         throw new Exception("User not found.");
                     }
 
-                    var hasUpdated = false;
-                    var oldFirstName = user.FirstName;
-                    var oldMiddleName = user.MiddleName;
-                    var oldLastName = user.LastName;
-                    var oldExtensionName = user.ExtensionName;
-                    var oldEmail = user.Email;
-                    var oldContactNumber = user.ContactNumber;
-                    var oldOffice = user.Office;
-                    var oldPosition = user.Position;
-
-                    if (appUserEditViewModel.FirstName != oldFirstName)
+                    // Model state validation
+                    if (!ModelState.IsValid)
                     {
-                        user.FirstName = appUserEditViewModel.FirstName.Trim().ToUpper();
-                        hasUpdated = true;
-                    }
-                    if (appUserEditViewModel.MiddleName != oldMiddleName)
-                    {
-                        user.MiddleName = appUserEditViewModel.MiddleName?.Trim().ToUpper();
-                        hasUpdated = true;
-                    }
-                    if (appUserEditViewModel.LastName != oldLastName)
-                    {
-                        user.LastName = appUserEditViewModel.LastName.Trim().ToUpper();
-                        hasUpdated = true;
-                    }
-                    if (appUserEditViewModel.ExtensionName != oldExtensionName)
-                    {
-                        user.ExtensionName = appUserEditViewModel.ExtensionName?.Trim().ToUpper();
-                        hasUpdated = true;
-                    }
-                    if (appUserEditViewModel.Email != oldEmail)
-                    {
-                        // Check if email is already taken by another user
-                        var isEmailTaken = _db.AppUsers
-                            .Count(i => i.Id != id && i.Email == appUserEditViewModel.Email);
-                        if (isEmailTaken > 0)
-                        {
-                            TempData["alertModal"] = new AlertModalUtility()
-                            {
-                                Title = "Error",
-                                Message = "Email has already been taken.",
-                                Status = AlertModalStatus.Error
-                            };
-                            throw new Exception("Email has already been taken.");
-                        }
-                        user.Email = appUserEditViewModel.Email.Trim().ToLower();
-                        hasUpdated = true;
-                    }
-                    if (appUserEditViewModel.ContactNumber != oldContactNumber)
-                    {
-                        user.ContactNumber = appUserEditViewModel.ContactNumber.Trim();
-                        hasUpdated = true;
-                    }
-                    if (appUserEditViewModel.Office != oldOffice)
-                    {
-                        user.Office = appUserEditViewModel.Office.Trim();
-                        hasUpdated = true;
-                    }
-                    if (appUserEditViewModel.Position != oldPosition)
-                    {
-                        user.Position = appUserEditViewModel.Position.Trim();
-                        hasUpdated = true;
+                        throw new Exception("Model state is invalid.");
                     }
 
-                    // Update the password if it has been changed
-                    if (!string.IsNullOrEmpty(appUserEditViewModel.Password))
+                    // Confirm password before allowing any changes to be made to the user's information
+                    if (!ConfirmUserPassword(user, appUserEditViewModel.ConfirmPassword))
                     {
-                        UpdateUserPassword(user, appUserEditViewModel.Password);
-                        hasUpdated = true;
+                        ModelState.AddModelError("ConfirmPassword", "Invalid password.");
+                        throw new Exception("Invalid password.");
                     }
 
-                    if (hasUpdated)
+                    // If the email is being updated, also confirm that the new email is not already taken by another user
+                    if (UpdateUserInformation(ref user, ref appUserEditViewModel))
                     {
                         _db.SaveChanges();
                         transaction.Commit();
                     }
 
                     Log.Information($"User information with id: {id} updated successfully.");
+                    return RedirectToAction("Details", new { id = id });
                 }
                 catch (Exception ex)
                 {
@@ -400,21 +491,128 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         }, user?.Code);
                     }
 
-                    Log.Error(ex, $"An error occurred while editing user with ID {id} by user ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
+                    Log.Error(ex, $"An error occurred while editing user with ID {id} by user ID {userSession.Id.ToString() ?? "Unknown"}.");
                 }
-                return RedirectToAction("Details", new { id = id });
+
+                ViewBag.CurrentUser = userSession;
+                ViewBag.OpenEditModal = true;
+                return View("Details", new AppUserDetailsViewModel
+                {
+                    User = user,
+                    Registration = registration
+                });
             }
         }
 
-        private void UpdateUserPassword(AppUser user, string newPassword)
+        private bool ConfirmUserPassword(AppUser user, string givenPPassword)
         {
-            var appUser = UserManager.FindByEmail(user.Email);
+            var userSession = GetAppUserSession();
+            var appUser = AppUserRoleEnum.IsAdmin(userSession.RoleId)
+                ? UserManager.FindByEmail(userSession.Email)
+                : UserManager.FindByEmail(user.Email);
             if (appUser == null)
             {
                 throw new Exception("Associated application user not found.");
             }
-            var token = UserManager.GeneratePasswordResetToken(appUser.Id);
-            var result = UserManager.ResetPassword(appUser.Id, token, newPassword);
+            return UserManager.CheckPassword(appUser, givenPPassword);
+        }
+
+        private bool UpdateUserInformation(ref AppUser user, ref AppUserEditViewModel appUserEditViewModel)
+        {
+            var hasUpdated = false;
+
+            var id = user.Id;
+
+            var oldFirstName = user.FirstName;
+            var oldMiddleName = user.MiddleName;
+            var oldLastName = user.LastName;
+            var oldExtensionName = user.ExtensionName;
+            var oldEmail = user.Email;
+            var oldContactNumber = user.ContactNumber;
+            var oldOffice = user.Office;
+            var oldPosition = user.Position;
+            var oldExpiryDate = user.ExpiryDate;
+
+            if (!String.Equals(appUserEditViewModel.FirstName, oldFirstName, StringComparison.OrdinalIgnoreCase))
+            {
+                user.FirstName = appUserEditViewModel.FirstName.Trim().ToUpper();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.MiddleName, oldMiddleName, StringComparison.OrdinalIgnoreCase))
+            {
+                user.MiddleName = appUserEditViewModel.MiddleName?.Trim().ToUpper();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.LastName, oldLastName, StringComparison.OrdinalIgnoreCase))
+            {
+                user.LastName = appUserEditViewModel.LastName.Trim().ToUpper();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.ExtensionName, oldExtensionName, StringComparison.OrdinalIgnoreCase))
+            {
+                user.ExtensionName = appUserEditViewModel.ExtensionName?.Trim().ToUpper();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.Email, oldEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                // Check if email is already taken by another user
+                var email = appUserEditViewModel.Email;
+                var isEmailTaken = _db.AppUsers
+                    .Count(i => i.Id != id && i.Email == email);
+                if (isEmailTaken > 0)
+                {
+                    ModelState.AddModelError("Email", "Email has already been taken.");
+                    throw new Exception("Email has already been taken.");
+                }
+                user.Email = appUserEditViewModel.Email.Trim();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.ContactNumber, oldContactNumber, StringComparison.OrdinalIgnoreCase))
+            {
+                user.ContactNumber = appUserEditViewModel.ContactNumber.Trim();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.Office, oldOffice, StringComparison.OrdinalIgnoreCase))
+            {
+                user.Office = appUserEditViewModel.Office.Trim();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.Position, oldPosition, StringComparison.OrdinalIgnoreCase))
+            {
+                user.Position = appUserEditViewModel.Position.Trim();
+                hasUpdated = true;
+            }
+            if (appUserEditViewModel.ExpiryDate != null && oldExpiryDate != appUserEditViewModel.ExpiryDate)
+            {
+                user.ExpiryDate = appUserEditViewModel.ExpiryDate;
+                hasUpdated = true;
+            }
+
+            // Update the password if it has been changed
+            if (!string.IsNullOrEmpty(appUserEditViewModel.Password))
+            {
+                UpdateUserPassword(user, appUserEditViewModel.Password);
+                hasUpdated = true;
+            }
+
+            if (hasUpdated)
+            {
+                _db.Entry(user).State = EntityState.Modified;
+            }
+
+            return hasUpdated;
+        }
+
+        private void UpdateUserPassword(AppUser user, string newPassword)
+        {
+            var userManager = HttpContext.GetOwinContext().GetUserManager<ApplicationUserManager>();
+            var appUser = userManager.FindByEmail(user.Email);
+            if (appUser == null)
+            {
+                throw new Exception("Associated application user not found.");
+            }
+            var token = userManager.GeneratePasswordResetToken(appUser.Id);
+            var result = userManager.ResetPassword(appUser.Id, token, newPassword);
             if (!result.Succeeded)
             {
                 throw new Exception("Failed to reset password: " + string.Join(", ", result.Errors));
@@ -423,7 +621,8 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
 
         private void RollbackUserPassword(AppUser user, string oldPassword)
         {
-            var appUser = UserManager.FindByEmail(user.Email);
+            var userManager = HttpContext.GetOwinContext().GetUserManager<ApplicationUserManager>();
+            var appUser = userManager.FindByEmail(user.Email);
             if (appUser == null)
             {
                 Log.Error($"Rollback failed: Associated application user not found for email {user.Email}");
@@ -431,8 +630,8 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             }
             try
             {
-                var token = UserManager.GeneratePasswordResetToken(appUser.Id);
-                var result = UserManager.ResetPassword(appUser.Id, token, oldPassword);
+                var token = userManager.GeneratePasswordResetToken(appUser.Id);
+                var result = userManager.ResetPassword(appUser.Id, token, oldPassword);
                 if (!result.Succeeded)
                 {
                     Log.Error($"Rollback failed: Unable to reset password for user with email {user.Email}. Errors: {string.Join(", ", result.Errors)}");
@@ -632,7 +831,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     var DEACTIVATION_REMARKS_DEFAULT = "Deactivated by " + currentUser.FirstName + " " + currentUser.LastName;
 
                     user.IsActive = false;
-                    user.DeactivatedRemarks = !string.IsNullOrEmpty(deactivation.Remark.Trim()) 
+                    user.DeactivatedRemarks = !string.IsNullOrEmpty(deactivation.Remark.Trim())
                         ? deactivation.Remark.Trim()
                         : DEACTIVATION_REMARKS_DEFAULT;
                     user.DeactivatedById = currentUser.Id;
@@ -710,7 +909,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     ? Request["roleTypeFilter"]
                         .Split(',')
                         .Select(int.Parse)
-                        .ToArray() 
+                        .ToArray()
                     : new int[] { };
 
                 var query = _db.AppUsers
@@ -873,149 +1072,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
         #endregion
 
         #region Helper
-
-        private void CreateApplicationUser(ref AppUserCreateViewModel model, AppUser appUser, string code)
-        {
-            var previousValidator = UserManager.UserValidator;
-            bool roleCreatedByThisCall = false;
-            string roleName = AppUserRoleEnum.DisplayName(appUser.RoleId);
-
-            try
-            {
-                using (var userStore = new UserStore<ApplicationUser>(_db))
-                using (var localUserManager = new UserManager<ApplicationUser>(userStore))
-                {
-                    // Permit special chars for this operation only
-                    localUserManager.UserValidator = new UserValidator<ApplicationUser>(localUserManager)
-                    {
-                        AllowOnlyAlphanumericUserNames = false,
-                        RequireUniqueEmail = true
-                    };
-
-                    var username = model.Email;
-                    var pass = code;
-                    var user = new ApplicationUser() { UserName = username, Email = model.Email };
-
-                    var result = localUserManager.Create(user, pass);
-                    if (!result.Succeeded)
-                    {
-                        throw new InvalidOperationException("Create user failed: " + string.Join(", ", result.Errors));
-                    }
-
-                    var roleManager = new RoleManager<IdentityRole>(new RoleStore<IdentityRole>(_db));
-                    if (!roleManager.RoleExists(roleName))
-                    {
-                        var createRoleResult = roleManager.Create(new IdentityRole(roleName));
-                        if (!createRoleResult.Succeeded)
-                            throw new InvalidOperationException("Create role failed: " + string.Join(", ", createRoleResult.Errors));
-                        roleCreatedByThisCall = true;
-                    }
-
-                    var createdUser = localUserManager.FindByEmail(user.Email);
-                    if (createdUser == null)
-                    {
-                        throw new InvalidOperationException("Created user not found in DB.");
-                    }
-
-                    var addRoleResult = localUserManager.AddToRole(createdUser.Id, roleName);
-                    if (!addRoleResult.Succeeded)
-                    {
-                        throw new InvalidOperationException("AddToRole failed: " + string.Join(", ", addRoleResult.Errors));
-                    }
-                }
-            }
-            catch
-            {
-                // Attempt to rollback partial changes
-                try
-                {
-                    RollbackCreatedUser(model.Email, roleName, roleCreatedByThisCall);
-                }
-                catch
-                {
-                    Log.Error("An error occured while attempting to rollback created asp user. Email: " + model.Email);
-                }
-
-                throw; // rethrow to caller so they know operation failed
-            }
-            finally
-            {
-                // restore the original validator
-                UserManager.UserValidator = previousValidator;
-            }
-        }
-
-        private void RollbackCreatedUser(string userName, string roleName, bool roleCreatedByThisCall)
-        {
-            // find user
-            var user = UserManager.FindByName(userName);
-            if (user != null)
-            {
-                // remove role assignment(s)
-                if (UserManager.IsInRole(user.Id, roleName))
-                {
-                    UserManager.RemoveFromRole(user.Id, roleName);
-                }
-
-                // delete user (removes AspNetUser*, claims/logins)
-                UserManager.Delete(user);
-            }
-
-            // remove role if we created it here and it's unused
-            if (roleCreatedByThisCall)
-            {
-                var rm = new RoleManager<IdentityRole>(new RoleStore<IdentityRole>(_db));
-                var role = rm.FindByName(roleName);
-                if (role != null)
-                {
-                    // only delete if no users assigned
-                    var usersInRole = _db.Set<IdentityUserRole>().Any(ur => ur.RoleId == role.Id);
-                    if (!usersInRole)
-                    {
-                        rm.Delete(role);
-                    }
-                }
-            }
-        }
-
-        private void UpdateUserRoles(AppUser appUser, string privilegeName)
-        {
-            var user = UserManager.FindByEmail(appUser.Email);
-            if (user != null)
-            {
-                // ensure role exists
-                var roleManager = new RoleManager<IdentityRole>(new RoleStore<IdentityRole>(_db));
-                if (!roleManager.RoleExists(privilegeName))
-                {
-                    var createRoleResult = roleManager.Create(new IdentityRole(privilegeName));
-                    if (!createRoleResult.Succeeded)
-                    {
-                        throw new Exception("Failed to create role: " + string.Join(", ", createRoleResult.Errors));
-                    }
-                }
-
-                // remove all current roles (or remove specific ones)
-                var currentRoles = UserManager.GetRoles(user.Id).ToArray();
-                if (currentRoles.Any())
-                {
-                    var removeResult = UserManager.RemoveFromRoles(user.Id, currentRoles);
-                    if (!removeResult.Succeeded)
-                    {
-                        throw new Exception("Failed to remove user roles: " + string.Join(", ", removeResult.Errors));
-                    }
-                }
-
-                // add new role
-                var addResult = UserManager.AddToRole(user.Id, privilegeName);
-                if (!addResult.Succeeded)
-                {
-                    throw new Exception("Failed to add role: " + string.Join(", ", addResult.Errors));
-                }
-
-                // Update security stamp to invalidate existing cookies (forces re-login on all devices)
-                UserManager.UpdateSecurityStamp(user.Id);
-            }
-        }
 
         private bool IsTechnicianBusy(int technicianId)
         {
