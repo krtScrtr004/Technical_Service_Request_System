@@ -316,7 +316,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Enumerables
         {
             return new List<SelectListItem>
             {
-                new SelectListItem { Value = "", Text = "Not Applicable"},
+                new SelectListItem { Value = "0", Text = "Not Applicable"},
                 new SelectListItem {
                     Value = RequestSeverityEnum.LOW.ToString(),
                     Text = RequestSeverityEnum.DisplayName(RequestSeverityEnum.LOW)

@@ -246,12 +246,19 @@ namespace TECHNICAL_SERVICE_REQUEST.Services
         {
             var severityName = RequestSeverityEnum.DisplayName(severityId).ToLowerInvariant();
 
-            var isLowerSeverity = oldSeverityId.HasValue && severityId < oldSeverityId.Value;
-            if (oldSeverityId.HasValue)
+            if (severityId != 0)
             {
-                return "The severity of your request was " + (isLowerSeverity ? "de-escalated" : "escalted") + " to " + severityName + ". Reference: " + referenceCode + ".";
+                var isLowerSeverity = oldSeverityId.HasValue && severityId < oldSeverityId.Value;
+                if (oldSeverityId.HasValue)
+                {
+                    return "The severity of your request was " + (isLowerSeverity ? "de-escalated" : "escalted") + " to " + severityName + ". Reference: " + referenceCode + ".";
+                }
+                return "The severity of your request was changed to " + severityName + ". Reference: " + referenceCode + ".";
             }
-            return "The severity of your request was changed to " + severityName + ". Reference: " + referenceCode + ".";
+            else
+            {
+                return "The severity of your request was removed. Reference: " + referenceCode + ".";
+            }
         }
 
         #endregion
