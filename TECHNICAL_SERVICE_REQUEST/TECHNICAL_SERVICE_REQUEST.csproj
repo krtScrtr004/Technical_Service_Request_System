@@ -3047,6 +3047,7 @@
     <Content Include="Scripts\App\ITAvailability\InitializeDatetimePicker.js" />
     <Content Include="Scripts\App\ITAvailability\InitializeHistory.js" />
     <Content Include="Scripts\App\ITAvailability\SaveChanges.js" />
+    <Content Include="Scripts\App\LimitShownFilter.js" />
     <Content Include="Scripts\App\Notification\LiveReloadNotification.js" />
     <Content Include="Scripts\App\Notification\LiveReloadNotificationBadge.js" />
     <Content Include="Scripts\App\Notification\ViewNotificationDetailModal.js" />

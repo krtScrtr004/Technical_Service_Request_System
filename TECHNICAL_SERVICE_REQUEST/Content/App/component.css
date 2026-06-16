@@ -28,9 +28,15 @@
     }
 
     .filter-checkbox-aside .filter-checkbox-entry {
+        display: flex;
+        align-items: start;
         width: fit-content;
         padding-bottom: 5px;
     }
+
+        .filter-checkbox-aside .filter-checkbox-entry.no-display {
+            display: none;
+        }
 
         .filter-checkbox-aside .filter-checkbox-entry label {
             color: rgba(0, 0, 0, 0.5);
@@ -49,6 +55,11 @@
         .filter-checkbox-aside .clear-filter-button:hover {
             border-bottom: 1px solid #808080;
         }
+
+    .filter-checkbox-aside .see-more-filter-button {
+        width: 100%;
+        padding: 4px;
+    }
 
 .filter-hamburger-btn {
     display: none;

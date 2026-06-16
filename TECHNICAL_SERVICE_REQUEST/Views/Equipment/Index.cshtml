@@ -19,9 +19,9 @@
 @if (!isStandard)
 {
     @Html.Partial(
-        "~/Views/Equipment/Partial/_CreateEntryModal.cshtml",
-        new EquipmentFormViewModel()
-    )
+            "~/Views/Equipment/Partial/_CreateEntryModal.cshtml",
+            new EquipmentFormViewModel()
+        )
 }
 
 <section class="container table-filter-container equipment-index-page flex-row flex-child-center-v">
@@ -50,13 +50,31 @@
             </h3>
 
             <div class="entries-container">
-                @foreach (var entry in typeEntries)
-                {
-                    var id = $"{entry.Key}_{entry.Value}";
-                    <div class="filter-checkbox-entry">
-                        <input type="checkbox" id="@id" name="type[]" value="@entry.Key" />
-                        <label for="@id">@entry.Value</label>
-                    </div>
+                @{
+                    var counter = 0; // counter for shown filters
+                    foreach (var entry in typeEntries)
+                    {
+                        var isShownClass = counter < 10 ? "" : "no-display";
+
+                        var id = $"{entry.Key}_{entry.Value}";
+                        <div class="filter-checkbox-entry @isShownClass">
+                            <input type="checkbox" id="@id" name="type[]" value="@entry.Key" />
+                            <label for="@id">@entry.Value</label>
+                        </div>
+
+                        if (counter < 10)
+                        {
+                            counter++;
+                        }
+                    }
+
+                    if (typeEntries.Count > 10)
+                    {
+                        <button type="button" class="see-more-filter-button">
+                            <span class="text">See More</span>
+                            <i class="glyphicon glyphicon-arrow-down"></i>
+                        </button>
+                    }
                 }
             </div>
 
@@ -151,5 +169,6 @@
     </script>
 
     <script src="~/Scripts/App/ToggleFilterCheckboxContainer.js" defer></script>
+    <script src="~/Scripts/App/LimitShownFilter.js" defer></script>
     <script src="~/Scripts/App/Equipment/InitializeListingDataTable.js" defer></script>
 }
