@@ -6,68 +6,70 @@
     var currentUser = ViewBag.CurrentUser as AppUserSession;
 }
 
-@section Styles
-{
-    <link rel="stylesheet" href="~/Content/App/AppUser/Index.css" type="text/css" />
-}
+<section class="container table-filter-container user-index-page flex-row flex-child-center-v">
+    @* Filters Section *@
+    <!-- Hamburger Button (appears on mobile) -->
+    <button class="filter-hamburger-btn" type="button">
+        <i class="glyphicon glyphicon-filter"></i>
+        Filter
+    </button>
 
-<section class="container user-index-page flex-row flex-child-center-v">
-    <div class="panel panel-default">
+    <!-- Backdrop (appears on mobile when sidebar is open) -->
+    <div class="filter-backdrop"></div>
 
-        <section class="panel-heading">
-            <strong>
-                Users
-            </strong>
-        </section>
+    <aside class="filter-checkbox-aside">
+        <div class="role-type-filter-group filter-checkbox-group">
+            <h3 class="title">
+                <i class="glyphicon glyphicon-lock"></i>
+                Role Type
+            </h3>
+            @{ var entries = AppUserRoleEnum.GetDictionary(); }
 
-        <section class="panel-body">
-            <section class="filter-selection-container">
-                @* Type Filter *@
-                <div class="filter-selection">
-                    <label for="account_type_filter">Account Type:</label>
-                    @Html.DropDownList(
-                        "account_type_filter",
-                        AppUserRoleEnum.GetSelectListItems(),
-                        "All",
-                        new { @class = "form-control" }
-                   )
-                </div>
-            </section>
-
-            <div class="table-responsive">
-                <table id="user_table" class="tablesort table table-striped table-bordered">
-
-                    <thead>
-                        <tr>
-                            <th></th>
-                            <th>
-                                Full Name
-                            </th>
-                            <th>
-                                Email Address
-                            </th>
-                            <th>
-                                Contact Number
-                            </th>
-                            <th>
-                                Account Type
-                            </th>
-                            <th>
-                                Actions
-                            </th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @**@
-                    </tbody>
-
-                </table>
+            <div class="entries-container">
+                @foreach (var entry in entries)
+                {
+                    var id = $"{entry.Key}_{entry.Value}";
+                    <div class="filter-checkbox-entry">
+                        <input type="checkbox" id="@id" name="account_type[]" value="@entry.Key" />
+                        <label for="@id">@entry.Value</label>
+                    </div>
+                }
             </div>
-        </section>
 
-    </div>
+            <button type="button" class="clear-filter-button unset-button"><em>Clear filter...</em></button>
+        </div>
+    </aside>
 
+    <section class="table-responsive flex-1">
+        <table id="user_table" class="tablesort table table-striped table-bordered">
+
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>
+                        Full Name
+                    </th>
+                    <th>
+                        Email Address
+                    </th>
+                    <th>
+                        Contact Number
+                    </th>
+                    <th>
+                        Account Type
+                    </th>
+                    <th>
+                        Actions
+                    </th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @**@
+            </tbody>
+
+        </table>
+    </section>
 </section>
 
 @section Scripts {
@@ -76,8 +78,7 @@
         const requestUrl = "@Url.Action("GetUsers", "User")";
     </script>
 
+    <script src="~/Scripts/App/ToggleFilterCheckboxContainer.js" defer></script>
     <script src="~/Scripts/App/AppUser/InitializeListingDataTable.js" defer></script>
 }
-
-
 

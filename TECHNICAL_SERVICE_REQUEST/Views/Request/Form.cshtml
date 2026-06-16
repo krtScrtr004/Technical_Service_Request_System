@@ -49,7 +49,7 @@
 <section class="tsr-form-page-container container bg-light">
 
     @* Form *@
-    <section class="container tsr-form flex-col flex-child-start-h">
+    <section id="printable_form" class="container tsr-form flex-col flex-child-start-h">
 
         @* Heading *@
         <section>
@@ -58,7 +58,9 @@
 
                     <tr>
                         <td rowspan="3" class="logo">
-                            <img src="~/Content/Images/logo_black.png" alt="DOH Logo" title="DOH Logo" width="90" />
+                            <div class="center-child">
+                                <img src="~/Content/Images/logo_black.png" alt="DOH Logo" title="DOH Logo" width="90" />
+                            </div>
                         </td>
                     </tr>
 
@@ -148,13 +150,13 @@
                                     <div class="name-row">
                                         <p>@Model.Request.Client.LastName</p>
                                         <p>@Model.Request.Client.FirstName</p>
-                                    @if (!string.IsNullOrEmpty(technicalServiceRequest.Client.MiddleName))
+                                        @if (!string.IsNullOrEmpty(technicalServiceRequest.Client.MiddleName))
                                         {
-                                        <p>@technicalServiceRequest.Client.MiddleName[0]</p>
+                                            <p>@technicalServiceRequest.Client.MiddleName[0]</p>
                                         }
-                                    @if (!string.IsNullOrEmpty(technicalServiceRequest.Client.ExtensionName))
+                                        @if (!string.IsNullOrEmpty(technicalServiceRequest.Client.ExtensionName))
                                         {
-                                        <p>@technicalServiceRequest.Client.ExtensionName</p>
+                                            <p>@technicalServiceRequest.Client.ExtensionName</p>
                                         }
                                     </div>
 
@@ -210,7 +212,7 @@
                     </tr>
 
                     <tr>
-                        <td>
+                        <td id="first-cell">
                             <form class="tsr-form-technical-checkbox-form flex-row flex-child-center-h">
                                 <input type="checkbox"
                                        id="equipment_repair_troubleshooting"
@@ -343,7 +345,7 @@
                     </tr>
 
                     <tr>
-                        <td colspan="3"></td>
+                        <td colspan="3" id="last-cell"></td>
                     </tr>
 
                 </tbody>
@@ -476,7 +478,7 @@
                 Return
             </button>
 
-            <button class="btn btn-primary flex-1" type="button" onclick="window.print()">
+            <button id="print_form_button" class="btn btn-primary flex-1" type="button">
                 <i class="glyphicon glyphicon-print"></i>
                 Print
             </button>
@@ -484,3 +486,7 @@
     </section>
 
 </section>
+
+@section Scripts {
+    <script src="~/Scripts/App/Request/PrintForm.js" defer></script>
+}

@@ -11,111 +11,86 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/Content/App/ITAvailability/Manage.css" type="text/css" />
+    <link rel="stylesheet" href="~/Content/App/ITAvailability/HistoryModal.css" type="text/css" />
 }
 
-<section class="container availaibility-container flex-row flex-wrap">
+<section class="it-availability-page container flex-row">
+    @* Availibity Management *@
+    <section class="availability-management-container flex-row flex-1">
+        @Html.AntiForgeryToken()
 
-    @* Calendar Selection *@
-    @if (!isAdmin)
-    {
-        <section class="content-panel panel panel-default flex-col">
-            <section class="panel-heading">
-                <h4>
-                    <i class="glyphicon glyphicon-calendar"></i>
-                    SCHEDULE AVAILABILITY MANAGEMENT
-                </h4>
-                <p>
-                    You can use the calendar below to select the dates you are unavailable for work.
-                </p>
-
-            </section>
-
-            <section class="content-panel-body panel-body flex-row flex-wrap flex-1">
-                <section>
-                    @Html.AntiForgeryToken()
-                    @Html.HiddenFor(model => model.SelectedStringDates, new { id = "preloaded_blocked_dates" })
-
-                    @* Calendar *@
-                    <div class="input-group date" id="datetime_picker"></div>
+        <section class="left-panel flex-col">
+            @* Header *@
+            <section class="panel">
+                <div class="panel-body">
+                    <h3 class="text-primary bold-text">SCHEDULE UNAVAILABILITY MANAGEMENT</h3>
+                    <p class="text-muted">Please select the dates you will be unavailable for work using the calendar below.</p>
 
                     <div>
-                        <ul class="rules-list text-primary">
-                            <i class="glyphicon glyphicon-info-sign"></i>Rules:
-
-                            <li>
-                                <em class="light-text">Past dates cannot be unselected.</em>
-                            </li>
-                            <li>
-                                <em class="light-text">Only upcoming dates can be selected.</em>
-                            </li>
-                            <li>
-                                <em class="light-text">You can select dates up to 30 days ahead.</em>
-                            </li>
-                        </ul>
+                        @Html.Partial("~/Views/ITAvailability/Partial/_UnavailabilityHistoryModal.cshtml")
+                        <button type="button"
+                                id="schedule_unavailability_history_button"
+                                class="unset-button schedule-availability-toggle-button"
+                                data-toggle="modal"
+                                data-target="#schedule_unavailability_history_modal">
+                            See History...
+                        </button>
                     </div>
-                </section>
-
-                <hr class="bg-default" />
-
-                <section class="selected-date-badge-container flex-col">
-                    <div class="flex-row flex-wrap">
-                        @* Badges Here *@
-                    </div>
-                </section>
-
+                </div>
             </section>
 
-            <section class="panel-footer buttons-container flex-col flex-child-end-v">
-                <div class="buttons flex-row-reverse flex-wrap">
-                    <button id="modify_availability_button" type="button" class="btn btn-primary ">
-                        <i class="glyphicon glyphicon glyphicon-floppy-disk"></i>
-                        Save Changes
-                    </button>
+            @* Calendar *@
+            <section class="calendar-selection">
+                @Html.HiddenFor(model => model.SelectedStringDates, new { id = "preloaded_blocked_dates" })
 
+                <div class="input-group date" id="datetime_picker"></div>
+            </section>
+
+            @* Rules *@
+            <section class="rule-list-container panel alert-info flex-1">
+                <div class="panel-body">
+                    <h4>
+                        <i class="glyphicon glyphicon-info-sign"></i>
+                        Rules:
+                    </h4>
+
+                    <ul class="rules-list text-primary">
+                        <li>
+                            <em class="light-text">Past dates are locked and cannot be deselected.</em>
+                        </li>
+                        <li>
+                            <em class="light-text">Only upcoming dates are eligible for selection.</em>
+                        </li>
+                        <li>
+                            <em class="light-text">Date selections are limited to 30 days in advance.</em>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+        </section>
+
+        <section class="right-panel flex-col flex-1">
+            @* Badge Container *@
+            <section class="panel selected-date-badge-container flex-col">
+                <div class="flex-row flex-wrap well">
+                    @* Badges Here *@
+                </div>
+            </section>
+
+            <section class="panel panel-body flex-row flex-child-end-v">
+                <div class="buttons flex-row flex-child-end-v flex-wrap">
                     <a href="/" class="btn btn-danger ">
                         <i class="glyphicon glyphicon glyphicon-remove"></i>
                         Cancel
                     </a>
+
+                    <button id="modify_availability_button" type="button" class="btn btn-primary ">
+                        <i class="glyphicon glyphicon glyphicon-floppy-disk"></i>
+                        Save Changes
+                    </button>
                 </div>
             </section>
-        </section>
-    }
 
-
-    @* Availability History *@
-    <section class="container availability-history-container bg-light panel">
-        <section class="">
-            <div>
-                <h4 class="text-primary">
-                    <i class="glyphicon glyphicon-time"></i>
-                    History
-                </h4>
-
-                @if (isAdmin)
-                {
-                    <p class="text-default">You may view this IT's availability history below.</p>
-                }
-                else
-                {
-                    <p class="text-default">You may view your availability history below.</p>
-                }
-            </div>
-
-            <div class="history-selects-container flex-row flex-wrap">
-
-                <div class="form-group">
-                    <label for="history_year_select">Year:</label>
-                    <select id="history_year_select" class="form-control"></select>
-                </div>
-
-                <div class="form-group">
-                    <label for="history_month_select">Month:</label>
-                    <select id="history_month_select" class="form-control"></select>
-                </div>
-
-            </div>
-
-            <div id="history_calendar_container"></div>
         </section>
     </section>
 
@@ -123,11 +98,11 @@
 
 @section Scripts {
     <script>
-        const selectedITId = parseInt("@Model.UserId", 10);
-        const registrationYear = parseInt("@Model.RegistrationDate.Year", 10);
-
         const submitUrl = "@Url.Action("Manage", "ITAvailability", new { id = Model.UserId })";
         const getBlockedDatesUrl = "@Url.Action("GetBlockedDates", "ITAvailability", new { id = Model.UserId })";
+
+        const selectedITId = parseInt("@Model.UserId", 10);
+        const registrationYear = parseInt("@Model.RegistrationDate.Year", 10);
     </script>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.10.0/js/bootstrap-datepicker.min.js"></script>

@@ -17,7 +17,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Attributes
         private string ScheduleDatePropertyName { get; set; } // Property name of the schedule date to compare with the current date
 
 
-        public TimeAllowed(int minimumHourFromNow, string maximumHour, string scheduleDatePropertyName = "TechnicalServiceRequestScheduledDate")
+        public TimeAllowed(int minimumHourFromNow, string maximumHour, string scheduleDatePropertyName = "ScheduledDate")
         {
             MinimumTime = minimumHourFromNow;
             MaximumTime = maximumHour;
@@ -101,7 +101,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Attributes
         private string MaximumHours { get; set; } // Maximum time allowed for scheduling (e.g., "17:00" for 5:00 PM)
 
         public ScheduledTimeAttribute(
-            string scheduleDatePropertyName = "TechnicalServiceRequestScheduledDate", 
+            string scheduleDatePropertyName = "ScheduledDate", 
             string minimumHours = "8:00",  
             string maximumHours = "16:00"
         )
@@ -181,8 +181,8 @@ namespace TECHNICAL_SERVICE_REQUEST.Attributes
         private string EndTimePropertyName { get; set; }
 
         public StartEndTimeCollisionAttribute(
-            string startTimePropertyName = "TechnicalServiceRequestScheduledStartTime",
-            string endTimePropertyName = "TechnicalServiceRequestScheduledEndTime"
+            string startTimePropertyName = "ScheduledStartTime",
+            string endTimePropertyName = "ScheduledEndTime"
         )
         {
             StartTimePropertyName = startTimePropertyName;

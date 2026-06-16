@@ -2,6 +2,7 @@
 using Microsoft.Ajax.Utilities;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNet.Identity.EntityFramework;
+using Microsoft.AspNet.Identity.Owin;
 using Serilog;
 using System;
 using System.Collections.Generic;
@@ -289,439 +290,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             }
         }
 
-        [Route("Success/")]
-        [Authorize2]
-        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.STANDARD, AppUserRoleEnum.IT, AppUserRoleEnum.ADMIN })]
-        public ActionResult Success(string userId)
-        {
-            try
-            {
-                // Decrypt the user ID from the query string
-                var dec = Custom.Controllers.EncryptionHelper.Decrypt(userId);
-                int? id = Int32.Parse(dec);
-                if (!id.HasValue)
-                {
-                    throw new HttpException(403, "Forbidden");
-                }
-
-                // Find the registration by the decrypted id
-                var user = _db.AppUsers
-                    .FirstOrDefault(i => i.Id == id);
-                if (user == null)
-                {
-                    throw new HttpException(404, "Not found");
-                }
-
-                return View(new AppUserCreateViewModel
-                {
-                    User = user
-                });
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, $"An error occurred while loading account creation success page: {ex.Message}");
-                return RedirectToAction("NotFound", "Error");
-            }
-        }
-
-        [Route("ManagePrivilege/{id}")]
-        [Authorize2]
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
-        public ActionResult ManagePrivilege(int id, int update_privilege) // update_privilege -> name attribute of the select element
-        {
-            if (id < 1)
-            {
-                throw new HttpException(403, "Forbidden");
-            }
-
-            using (var transaction = _db.Database.BeginTransaction())
-            {
-                var validPrivilegeIds = new List<int>
-                    {
-                        AppUserRoleEnum.ADMIN,
-                        AppUserRoleEnum.IT,
-                        AppUserRoleEnum.STANDARD
-                    };
-                if (!validPrivilegeIds.Contains(update_privilege))
-                {
-                    throw new Exception("Invalid privilege Id.");
-                }
-
-                var user = _db.AppUsers
-                    .FirstOrDefault(r => r.Id == id);
-                if (user == null)
-                {
-                    throw new HttpException(404, "Not found");
-                }
-
-                try
-                {
-                    // Check for active service when user is an IT
-                    if (AppUserRoleEnum.IsIT(user.RoleId) && IsTechnicianBusy(user.Id))
-                    {
-                        TempData["AlertModal"] = new AlertModalUtility
-                        {
-                            Title = "Error",
-                            Message = "Cannot modify user privilege with an active service.",
-                            Status = AlertModalStatus.Error
-                        };
-                        return RedirectToAction("Details", new { id = id });
-                    }
-
-                    // Check if user does not have the privilege that is being updated
-                    if (user.RoleId != update_privilege)
-                    {
-                        user.RoleId = update_privilege;
-
-                        _db.Entry(user).State = EntityState.Modified;
-                        var roleName = AppUserRoleEnum.DisplayName(update_privilege);
-                        _db.Notifications.Add(new Notification()
-                        {
-                            Title = "Privilege Update",
-                            Message = "Your privilege has been updated to " + roleName + ". Please log in again in order for this change to take effect.",
-                            RecipientId = user.Id,
-                            IsRead = false,
-                            IsActive = true,
-                            ForAdmin = false,
-                            ForIT = false,
-                            CreatedAt = DateTime.Now
-                        });
-
-                        // Update user roles based on the new privilege
-                        UpdateUserRoles(user, roleName);
-
-                        _db.SaveChanges();
-                        transaction.Commit();
-
-                        // Notify user 
-                        (new NotificationService()).RefreshUserUi(user.Id);
-
-                        TempData["AlertModal"] = new AlertModalUtility
-                        {
-                            Title = "Success",
-                            Message = "User privilege updated successfully.",
-                            Status = AlertModalStatus.Success
-                        };
-                        Log.Information($"User privilege updated successfully for registration ID {user.Id} by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}. New privilege: {roleName}");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    transaction.Rollback();
-                    Log.Error(ex, $"An error occurred while updating user privilege for registration ID {user.Id} by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
-                    TempData["AlertModal"] = new AlertModalUtility
-                    {
-                        Title = "Error",
-                        Message = "An error occured. Please try again.",
-                        Status = AlertModalStatus.Error
-                    };
-                    ModelState.AddModelError("", "An error occurred while making a request: " + ex.Message);
-                }
-            }
-
-            return RedirectToAction("Details", new { id = id });
-        }
-
-        [Route("Deactivate/{id}")]
-        [Authorize2]
-        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
-        public ActionResult Deactivate(int id)
-        {
-            if (id < 1)
-            {
-                throw new HttpException(403, "Forbidden");
-            }
-
-            var user = _db.AppUsers.Find(id);
-            if (user == null)
-            {
-                throw new HttpException(404, "Not found");
-            }
-
-            try
-            {
-                return View(new AppUserDeactivationViewModel
-                {
-                    User = user
-                });
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, $"An error occured while loading account deactivation page: {ex.Message}");
-                return View("Error", "Error");
-            }
-        }
-
-        [Route("Deactivate/{id}")]
-        [Authorize2]
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
-        public ActionResult Deactivate(AppUserDeactivationViewModel deactivation, int id)
-        {
-            using (var transaction = _db.Database.BeginTransaction())
-            {
-                try
-                {
-                    if (id < 1)
-                    {
-                        throw new Exception("Invalid registration ID.");
-                    }
-
-                    var currentUser = _db.AppUsers
-                        .FirstOrDefault(x => x.Email == User.Identity.Name);
-                    if (currentUser == null)
-                    {
-                        throw new Exception("You do not have permission to perform this action.");
-                    }
-
-                    var user = _db.AppUsers
-                        .FirstOrDefault(i => i.Id == id);
-                    if (user == null)
-                    {
-                        Log.Warning($"Attempt to deactivate non-existent user with ID {id} by admin ID {currentUser.Id}.");
-                        TempData["alertModal"] = new AlertModalUtility()
-                        {
-                            Title = "Error",
-                            Message = "Registration not found.",
-                            Status = AlertModalStatus.Error
-                        };
-                        return View(id);
-                    }
-
-                    // Check for active service when user is an IT
-                    if (AppUserRoleEnum.IsIT(user.RoleId) && IsTechnicianBusy(user.Id))
-                    {
-                        TempData["AlertModal"] = new AlertModalUtility
-                        {
-                            Title = "Error",
-                            Message = "Cannot deactivate a user with an active service.",
-                            Status = AlertModalStatus.Error
-                        };
-                        return RedirectToAction("Details", new { id = id });
-                    }
-
-                    user.IsActive = false;
-                    user.DeactivatedRemarks = "Deactivated by " + currentUser.FirstName + " " + currentUser.LastName;
-                    user.DeactivatedById = currentUser.Id;
-
-                    _db.Entry(user).State = EntityState.Modified;
-                    _db.SaveChanges();
-
-                    transaction.Commit();
-
-                    TempData["alertModal"] = new AlertModalUtility()
-                    {
-                        Title = "Success",
-                        Message = "You have successfully deactivated this account.",
-                        Status = AlertModalStatus.Success
-                    };
-                    Log.Information($"User with ID {user.Id} deactivated successfully by admin ID {currentUser.Id}.");
-                    return RedirectToAction("Index", "User");
-                }
-                catch (Exception ex)
-                {
-                    transaction.Rollback();
-                    TempData["alertModal"] = new AlertModalUtility()
-                    {
-                        Title = "Error",
-                        Message = "An error occurred while making a request. Please try again.",
-                        Status = AlertModalStatus.Error
-                    };
-                    Log.Error(ex, $"An error occurred while deactivating registration with ID {id} by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
-                    ModelState.AddModelError("", "An error occurred while making a request: " + ex.Message);
-                    return View(id);
-                }
-            }
-        }
-
-        #region API
-
-        [Route("GetUsers/")]
-        [Authorize2]
-        [HttpGet]
-        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
-        public ActionResult GetUsers()
-        {
-            try
-            {
-                // Authenticate user
-                int.TryParse(Request["userId"], out int Id);
-                var associatedUser = _db.AppUsers
-                    .Where(i => i.Id == Id)
-                    .Select(i => new
-                    {
-                        i.Id,
-                        i.RoleId,
-                        i.ContactNumber,
-                        i.IsActive,
-                    })
-                    .FirstOrDefault();
-                if (associatedUser == null || associatedUser?.IsActive == false)
-                {
-                    throw new Exception("User not found.");
-                }
-
-                if (!AppUserRoleEnum.IsAdmin(associatedUser.RoleId))
-                {
-                    throw new Exception("You do not have permission to access this resource.");
-                }
-
-                // Get DataTables parameters from request
-                var draw = Request["draw"];
-                var start = Request["start"];
-                var length = Request["length"];
-                var searchValue = Request["search[value]"];
-                var sortColumn = Request["order[0][column]"];
-                var sortDirection = Request["order[0][dir]"];
-
-                var accountTypeFilter = Request["accountTypeFilter"];
-
-                var query = _db.AppUsers
-                    .Include(i => i.Role)
-                    .Where(i => i.IsActive == true);
-
-                // Apply account type filter
-                if (int.TryParse(accountTypeFilter, out var accountTypeIntValue) && accountTypeIntValue > 0)
-                {
-                    query = query.Where(i => i.RoleId == accountTypeIntValue);
-                }
-
-                var recordsTotal = query.Count();
-
-                // Apply search filter
-                if (!string.IsNullOrEmpty(searchValue))
-                {
-                    query = query.Where(i =>
-                        i.FirstName.Contains(searchValue) ||
-                        i.MiddleName.Contains(searchValue) ||
-                        i.LastName.Contains(searchValue) ||
-                        i.Email.Contains(searchValue) ||
-                        i.ContactNumber.Contains(searchValue) ||
-                        i.Role.Name.Contains(searchValue)
-                    );
-                }
-                var recordsFiltered = query.Count();
-
-                // Apply sorting
-                if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
-                {
-                    int columnIndex = int.Parse(sortColumn);
-                    switch (columnIndex)
-                    {
-                        case 1:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.LastName)
-                                : query.OrderByDescending(i => i.LastName);
-                            break;
-                        case 2:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.Email)
-                                : query.OrderByDescending(i => i.Email);
-                            break;
-                        case 3:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.ContactNumber)
-                                : query.OrderByDescending(i => i.ContactNumber);
-                            break;
-                        case 4:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.Role.Name)
-                                : query.OrderByDescending(i => i.Role.Name);
-                            break;
-                        default:
-                            query = query.OrderBy(i => i.LastName); // Default sorting
-                            break;
-                    }
-                }
-                else
-                {
-                    query = query.OrderBy(i => i.LastName); // Default sorting
-                }
-
-                var data = query
-                    .Skip(int.Parse(start))
-                    .Take(int.Parse(length))
-                    .ToList()
-                    .Select(i => new
-                    {
-                        i.Id,
-                        i.FirstName,
-                        i.MiddleName,
-                        i.LastName,
-                        i.Email,
-                        i.ContactNumber,
-                        Role = i.Role.Name,
-                        i.IsActive
-                    })
-                    .ToList();
-
-                return Json(new
-                {
-                    draw,
-                    recordsTotal,
-                    recordsFiltered,
-                    data
-                }, JsonRequestBehavior.AllowGet);
-
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, $"An error occurred while fetching user data by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
-                return Json(
-                    new { success = false, message = ex.Message },
-                    JsonRequestBehavior.AllowGet
-                );
-            }
-        }
-
-        [Route("DenyRegistration/{id}")]
-        [Authorize2]
-        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
-        public ActionResult DenyRegistration(int id)
-        {
-            try
-            {
-                if (id < 1)
-                {
-                    throw new Exception("Invalid user request Id.");
-                }
-
-                var registration = _db.AppUserRegistrations
-                    .FirstOrDefault(r => r.Id == id);
-                if (registration == null)
-                {
-                    throw new Exception("User request not found.");
-                }
-
-                registration.IsDenied = true;
-                registration.IsApproved = false;
-                _db.Entry(registration).State = EntityState.Modified;
-                _db.SaveChanges();
-
-                Log.Information($"User request with ID {id} denied successfully by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
-                return Json(new
-                {
-                    success = true,
-                }, JsonRequestBehavior.AllowGet);
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, $"An error occurred while denying user request with ID {id} by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
-                return Json(new
-                {
-                    succes = false,
-                    error = ex.Message
-                }, JsonRequestBehavior.AllowGet);
-            }
-        }
-
-        #endregion
-
-        #region Helper
-
         private void CreateApplicationUser(ref AppUserCreateViewModel model, AppUser appUser, string code)
         {
             var previousValidator = UserManager.UserValidator;
@@ -864,6 +432,646 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 UserManager.UpdateSecurityStamp(user.Id);
             }
         }
+
+        [Route("Edit/{id}")]
+        [Authorize2]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Edit(AppUserEditViewModel appUserEditViewModel, int id)
+        {
+            using (var transaction = _db.Database.BeginTransaction())
+            {
+                var userSession = GetAppUserSession();
+
+                var user = _db.AppUsers.FirstOrDefault(i => i.Id == id);
+                var registration = _db.AppUserRegistrations.FirstOrDefault(i => i.Id == user.RegistrationId);
+                try
+                {
+                    if (id < 1)
+                    {
+                        throw new Exception("Invalid user request Id.");
+                    }
+
+                    if (user == null || registration == null)
+                    {
+                        throw new Exception("User not found.");
+                    }
+
+                    // Model state validation
+                    if (!ModelState.IsValid)
+                    {
+                        throw new Exception("Model state is invalid.");
+                    }
+
+                    // Confirm password before allowing any changes to be made to the user's information
+                    if (!ConfirmUserPassword(user, appUserEditViewModel.ConfirmPassword))
+                    {
+                        ModelState.AddModelError("ConfirmPassword", "Invalid password.");
+                        throw new Exception("Invalid password.");
+                    }
+
+                    // If the email is being updated, also confirm that the new email is not already taken by another user
+                    if (UpdateUserInformation(ref user, ref appUserEditViewModel))
+                    {
+                        _db.SaveChanges();
+                        transaction.Commit();
+                    }
+
+                    Log.Information($"User information with id: {id} updated successfully.");
+                    return RedirectToAction("Details", new { id = id });
+                }
+                catch (Exception ex)
+                {
+                    transaction.Rollback();
+                    if (user != null && !string.IsNullOrEmpty(appUserEditViewModel.Password))
+                    {
+                        RollbackUserPassword(new AppUser
+                        {
+                            Email = appUserEditViewModel.Email
+                        }, user?.Code);
+                    }
+
+                    Log.Error(ex, $"An error occurred while editing user with ID {id} by user ID {userSession.Id.ToString() ?? "Unknown"}.");
+                }
+
+                ViewBag.CurrentUser = userSession;
+                ViewBag.OpenEditModal = true;
+                return View("Details", new AppUserDetailsViewModel
+                {
+                    User = user,
+                    Registration = registration
+                });
+            }
+        }
+
+        private bool ConfirmUserPassword(AppUser user, string givenPPassword)
+        {
+            var userSession = GetAppUserSession();
+            var appUser = AppUserRoleEnum.IsAdmin(userSession.RoleId)
+                ? UserManager.FindByEmail(userSession.Email)
+                : UserManager.FindByEmail(user.Email);
+            if (appUser == null)
+            {
+                throw new Exception("Associated application user not found.");
+            }
+            return UserManager.CheckPassword(appUser, givenPPassword);
+        }
+
+        private bool UpdateUserInformation(ref AppUser user, ref AppUserEditViewModel appUserEditViewModel)
+        {
+            var hasUpdated = false;
+
+            var id = user.Id;
+
+            var oldFirstName = user.FirstName;
+            var oldMiddleName = user.MiddleName;
+            var oldLastName = user.LastName;
+            var oldExtensionName = user.ExtensionName;
+            var oldEmail = user.Email;
+            var oldContactNumber = user.ContactNumber;
+            var oldOffice = user.Office;
+            var oldPosition = user.Position;
+            var oldExpiryDate = user.ExpiryDate;
+
+            if (!String.Equals(appUserEditViewModel.FirstName, oldFirstName, StringComparison.OrdinalIgnoreCase))
+            {
+                user.FirstName = appUserEditViewModel.FirstName.Trim().ToUpper();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.MiddleName, oldMiddleName, StringComparison.OrdinalIgnoreCase))
+            {
+                user.MiddleName = appUserEditViewModel.MiddleName?.Trim().ToUpper();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.LastName, oldLastName, StringComparison.OrdinalIgnoreCase))
+            {
+                user.LastName = appUserEditViewModel.LastName.Trim().ToUpper();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.ExtensionName, oldExtensionName, StringComparison.OrdinalIgnoreCase))
+            {
+                user.ExtensionName = appUserEditViewModel.ExtensionName?.Trim().ToUpper();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.Email, oldEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                // Check if email is already taken by another user
+                var email = appUserEditViewModel.Email;
+                var isEmailTaken = _db.AppUsers
+                    .Count(i => i.Id != id && i.Email == email);
+                if (isEmailTaken > 0)
+                {
+                    ModelState.AddModelError("Email", "Email has already been taken.");
+                    throw new Exception("Email has already been taken.");
+                }
+                user.Email = appUserEditViewModel.Email.Trim();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.ContactNumber, oldContactNumber, StringComparison.OrdinalIgnoreCase))
+            {
+                user.ContactNumber = appUserEditViewModel.ContactNumber.Trim();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.Office, oldOffice, StringComparison.OrdinalIgnoreCase))
+            {
+                user.Office = appUserEditViewModel.Office.Trim();
+                hasUpdated = true;
+            }
+            if (!String.Equals(appUserEditViewModel.Position, oldPosition, StringComparison.OrdinalIgnoreCase))
+            {
+                user.Position = appUserEditViewModel.Position.Trim();
+                hasUpdated = true;
+            }
+            if (appUserEditViewModel.ExpiryDate != null && oldExpiryDate != appUserEditViewModel.ExpiryDate)
+            {
+                user.ExpiryDate = appUserEditViewModel.ExpiryDate;
+                hasUpdated = true;
+            }
+
+            // Update the password if it has been changed
+            if (!string.IsNullOrEmpty(appUserEditViewModel.Password))
+            {
+                UpdateUserPassword(user, appUserEditViewModel.Password);
+                hasUpdated = true;
+            }
+
+            if (hasUpdated)
+            {
+                _db.Entry(user).State = EntityState.Modified;
+            }
+
+            return hasUpdated;
+        }
+
+        private void UpdateUserPassword(AppUser user, string newPassword)
+        {
+            var userManager = HttpContext.GetOwinContext().GetUserManager<ApplicationUserManager>();
+            var appUser = userManager.FindByEmail(user.Email);
+            if (appUser == null)
+            {
+                throw new Exception("Associated application user not found.");
+            }
+            var token = userManager.GeneratePasswordResetToken(appUser.Id);
+            var result = userManager.ResetPassword(appUser.Id, token, newPassword);
+            if (!result.Succeeded)
+            {
+                throw new Exception("Failed to reset password: " + string.Join(", ", result.Errors));
+            }
+        }
+
+        private void RollbackUserPassword(AppUser user, string oldPassword)
+        {
+            var userManager = HttpContext.GetOwinContext().GetUserManager<ApplicationUserManager>();
+            var appUser = userManager.FindByEmail(user.Email);
+            if (appUser == null)
+            {
+                Log.Error($"Rollback failed: Associated application user not found for email {user.Email}");
+                return;
+            }
+            try
+            {
+                var token = userManager.GeneratePasswordResetToken(appUser.Id);
+                var result = userManager.ResetPassword(appUser.Id, token, oldPassword);
+                if (!result.Succeeded)
+                {
+                    Log.Error($"Rollback failed: Unable to reset password for user with email {user.Email}. Errors: {string.Join(", ", result.Errors)}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"An error occurred while rolling back password for user with email {user.Email}: {ex.Message}");
+            }
+        }
+
+        [Route("Success/")]
+        [Authorize2]
+        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.STANDARD, AppUserRoleEnum.IT, AppUserRoleEnum.ADMIN })]
+        public ActionResult Success(string userId)
+        {
+            // TODO: Send the link to the user for their successful account creation review
+            try
+            {
+                // Decrypt the user ID from the query string
+                var dec = Custom.Controllers.EncryptionHelper.Decrypt(userId);
+                int? id = Int32.Parse(dec);
+                if (!id.HasValue)
+                {
+                    throw new HttpException(403, "Forbidden");
+                }
+
+                // Find the registration by the decrypted id
+                var user = _db.AppUsers
+                    .FirstOrDefault(i => i.Id == id);
+                if (user == null)
+                {
+                    throw new HttpException(404, "Not found");
+                }
+
+                return View(new AppUserCreateViewModel
+                {
+                    User = user
+                });
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"An error occurred while loading account creation success page: {ex.Message}");
+                return RedirectToAction("NotFound", "Error");
+            }
+        }
+
+        [Route("ManagePrivilege/{id}")]
+        [Authorize2]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
+        public ActionResult ManagePrivilege(int id, int update_privilege) // update_privilege -> name attribute of the select element
+        {
+            if (id < 1)
+            {
+                throw new HttpException(403, "Forbidden");
+            }
+
+            using (var transaction = _db.Database.BeginTransaction())
+            {
+                var validPrivilegeIds = new List<int>
+                    {
+                        AppUserRoleEnum.ADMIN,
+                        AppUserRoleEnum.IT,
+                        AppUserRoleEnum.STANDARD
+                    };
+                if (!validPrivilegeIds.Contains(update_privilege))
+                {
+                    throw new Exception("Invalid privilege Id.");
+                }
+
+                var user = _db.AppUsers
+                    .FirstOrDefault(r => r.Id == id);
+                if (user == null)
+                {
+                    throw new HttpException(404, "Not found");
+                }
+
+                try
+                {
+                    // Check for active service when user is an IT
+                    if (AppUserRoleEnum.IsIT(user.RoleId) && IsTechnicianBusy(user.Id))
+                    {
+                        TempData["AlertModal"] = new AlertModalUtility
+                        {
+                            Title = "Error",
+                            Message = "Cannot modify user privilege with an active service.",
+                            Status = AlertModalStatus.Error
+                        };
+                        return RedirectToAction("Details", new { id = id });
+                    }
+
+                    // Check if user does not have the privilege that is being updated
+                    if (user.RoleId != update_privilege)
+                    {
+                        user.RoleId = update_privilege;
+
+                        _db.Entry(user).State = EntityState.Modified;
+                        var roleName = AppUserRoleEnum.DisplayName(update_privilege);
+                        _db.Notifications.Add(new Notification()
+                        {
+                            Title = "Privilege Update",
+                            Message = "Your privilege has been updated to " + roleName + ". Please log in again in order for this change to take effect.",
+                            RecipientId = user.Id,
+                            IsRead = false,
+                            IsActive = true,
+                            ForAdmin = false,
+                            ForIT = false,
+                            CreatedAt = DateTime.Now
+                        });
+
+                        // Update user roles based on the new privilege
+                        UpdateUserRoles(user, roleName);
+
+                        _db.SaveChanges();
+                        transaction.Commit();
+
+                        // Notify user 
+                        (new NotificationService()).RefreshUserUi(user.Id);
+
+                        TempData["AlertModal"] = new AlertModalUtility
+                        {
+                            Title = "Success",
+                            Message = "User privilege updated successfully.",
+                            Status = AlertModalStatus.Success
+                        };
+                        Log.Information($"User privilege updated successfully for registration ID {user.Id} by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}. New privilege: {roleName}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    transaction.Rollback();
+                    Log.Error(ex, $"An error occurred while updating user privilege for registration ID {user.Id} by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
+                    TempData["AlertModal"] = new AlertModalUtility
+                    {
+                        Title = "Error",
+                        Message = "An error occured. Please try again.",
+                        Status = AlertModalStatus.Error
+                    };
+                    ModelState.AddModelError("", "An error occurred while making a request: " + ex.Message);
+                }
+            }
+
+            return RedirectToAction("Details", new { id = id });
+        }
+
+        [Route("Deactivate/{id}")]
+        [Authorize2]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
+        public ActionResult Deactivate(AppUserDeactivationViewModel deactivation, int id)
+        {
+            using (var transaction = _db.Database.BeginTransaction())
+            {
+                try
+                {
+                    if (id < 1)
+                    {
+                        throw new Exception("Invalid registration ID.");
+                    }
+
+                    var currentUser = _db.AppUsers
+                        .FirstOrDefault(x => x.Email == User.Identity.Name);
+                    if (currentUser == null)
+                    {
+                        throw new Exception("You do not have permission to perform this action.");
+                    }
+
+                    var user = _db.AppUsers
+                        .FirstOrDefault(i => i.Id == id);
+                    if (user == null)
+                    {
+                        Log.Warning($"Attempt to deactivate non-existent user with ID {id} by admin ID {currentUser.Id}.");
+                        TempData["alertModal"] = new AlertModalUtility()
+                        {
+                            Title = "Error",
+                            Message = "Registration not found.",
+                            Status = AlertModalStatus.Error
+                        };
+                        return View(id);
+                    }
+
+                    // Check for active service when user is an IT
+                    if (AppUserRoleEnum.IsIT(user.RoleId) && IsTechnicianBusy(user.Id))
+                    {
+                        TempData["AlertModal"] = new AlertModalUtility
+                        {
+                            Title = "Error",
+                            Message = "Cannot deactivate a user with an active service.",
+                            Status = AlertModalStatus.Error
+                        };
+                        return RedirectToAction("Details", new { id = id });
+                    }
+
+                    var DEACTIVATION_REMARKS_DEFAULT = "Deactivated by " + currentUser.FirstName + " " + currentUser.LastName;
+
+                    user.IsActive = false;
+                    user.DeactivatedRemarks = !string.IsNullOrEmpty(deactivation.Remark.Trim())
+                        ? deactivation.Remark.Trim()
+                        : DEACTIVATION_REMARKS_DEFAULT;
+                    user.DeactivatedById = currentUser.Id;
+
+                    _db.Entry(user).State = EntityState.Modified;
+                    _db.SaveChanges();
+
+                    transaction.Commit();
+
+                    TempData["alertModal"] = new AlertModalUtility()
+                    {
+                        Title = "Success",
+                        Message = "You have successfully deactivated this account.",
+                        Status = AlertModalStatus.Success
+                    };
+                    Log.Information($"User with ID {user.Id} deactivated successfully by admin ID {currentUser.Id}.");
+                    return RedirectToAction("Index", "User");
+                }
+                catch (Exception ex)
+                {
+                    transaction.Rollback();
+                    TempData["alertModal"] = new AlertModalUtility()
+                    {
+                        Title = "Error",
+                        Message = "An error occurred while making a request. Please try again.",
+                        Status = AlertModalStatus.Error
+                    };
+                    Log.Error(ex, $"An error occurred while deactivating registration with ID {id} by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
+                    ModelState.AddModelError("", "An error occurred while making a request: " + ex.Message);
+                    return View(id);
+                }
+            }
+        }
+
+        #region API
+        [Route("GetUsers/")]
+        [Authorize2]
+        [HttpGet]
+        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
+        public ActionResult GetUsers()
+        {
+            try
+            {
+                // Authenticate user
+                int.TryParse(Request["userId"], out int Id);
+                var associatedUser = _db.AppUsers
+                    .Where(i => i.Id == Id)
+                    .Select(i => new
+                    {
+                        i.Id,
+                        i.RoleId,
+                        i.ContactNumber,
+                        i.IsActive,
+                    })
+                    .FirstOrDefault();
+                if (associatedUser == null || associatedUser?.IsActive == false)
+                {
+                    throw new Exception("User not found.");
+                }
+
+                if (!AppUserRoleEnum.IsAdmin(associatedUser.RoleId))
+                {
+                    throw new Exception("You do not have permission to access this resource.");
+                }
+
+                // Get DataTables parameters from request
+                var draw = Request["draw"];
+                var start = Request["start"];
+                var length = Request["length"];
+                var searchValue = Request["search[value]"];
+                var sortColumn = Request["order[0][column]"];
+                var sortDirection = Request["order[0][dir]"];
+
+                int[] roleTypeFilters = !string.IsNullOrEmpty(Request["roleTypeFilter"])
+                    ? Request["roleTypeFilter"]
+                        .Split(',')
+                        .Select(int.Parse)
+                        .ToArray()
+                    : new int[] { };
+
+                var query = _db.AppUsers
+                    .Include(i => i.Role)
+                    .Where(i => i.IsActive == true);
+
+                // Apply role type filter
+                if (roleTypeFilters.Length > 0 && roleTypeFilters[0] > 0)
+                {
+                    query = this.ApplyRoleTypeFilter(query, roleTypeFilters);
+                }
+
+                var recordsTotal = query.Count();
+
+                // Apply search filter
+                if (!string.IsNullOrEmpty(searchValue))
+                {
+                    query = this.ApplySearchFilter(query, searchValue);
+                }
+                var recordsFiltered = query.Count();
+
+                // Apply sorting
+                if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
+                {
+                    query = this.ApplySorting(query, sortColumn, sortDirection);
+                }
+                else
+                {
+                    query = query.OrderBy(i => i.LastName); // Default sorting
+                }
+
+                var data = query
+                    .Skip(int.Parse(start))
+                    .Take(int.Parse(length))
+                    .ToList()
+                    .Select(i => new
+                    {
+                        i.Id,
+                        i.FirstName,
+                        i.MiddleName,
+                        i.LastName,
+                        i.Email,
+                        i.ContactNumber,
+                        Role = i.Role.Name,
+                        i.IsActive
+                    })
+                    .ToList();
+
+                return Json(new
+                {
+                    draw,
+                    recordsTotal,
+                    recordsFiltered,
+                    data
+                }, JsonRequestBehavior.AllowGet);
+
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"An error occurred while fetching user data by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
+                return Json(
+                    new { success = false, message = ex.Message },
+                    JsonRequestBehavior.AllowGet
+                );
+            }
+        }
+
+        private IQueryable<AppUser> ApplyRoleTypeFilter(IQueryable<AppUser> query, int[] roleTypeNumValues)
+        {
+            return query.Where(q =>
+                roleTypeNumValues.Contains(q.RoleId)
+            ).AsQueryable();
+        }
+
+        private IQueryable<AppUser> ApplySearchFilter(IQueryable<AppUser> query, string searchValue)
+        {
+            return query.Where(q =>
+                q.FirstName.Contains(searchValue) ||
+                q.MiddleName.Contains(searchValue) ||
+                q.LastName.Contains(searchValue) ||
+                q.Email.Contains(searchValue) ||
+                q.ContactNumber.Contains(searchValue) ||
+                q.Role.Name.Contains(searchValue)
+            ).AsQueryable();
+        }
+
+        private IQueryable<AppUser> ApplySorting(IQueryable<AppUser> query, string sortColumn, string sortDirection)
+        {
+            int columnIndex = int.Parse(sortColumn);
+            switch (columnIndex)
+            {
+                case 1:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.LastName)
+                        : query.OrderByDescending(i => i.LastName);
+                    break;
+                case 2:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.Email)
+                        : query.OrderByDescending(i => i.Email);
+                    break;
+                case 3:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.ContactNumber)
+                        : query.OrderByDescending(i => i.ContactNumber);
+                    break;
+                case 4:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.Role.Name)
+                        : query.OrderByDescending(i => i.Role.Name);
+                    break;
+                default:
+                    query = query.OrderBy(i => i.LastName); // Default sorting
+                    break;
+            }
+            return query;
+        }
+
+        [Route("DenyRegistration/{id}")]
+        [Authorize2]
+        [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.ADMIN })]
+        public ActionResult DenyRegistration(int id)
+        {
+            try
+            {
+                if (id < 1)
+                {
+                    throw new Exception("Invalid user request Id.");
+                }
+
+                var registration = _db.AppUserRegistrations
+                    .FirstOrDefault(r => r.Id == id);
+                if (registration == null)
+                {
+                    throw new Exception("User request not found.");
+                }
+
+                registration.IsDenied = true;
+                registration.IsApproved = false;
+                _db.Entry(registration).State = EntityState.Modified;
+                _db.SaveChanges();
+
+                Log.Information($"User request with ID {id} denied successfully by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
+                return Json(new
+                {
+                    success = true,
+                }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"An error occurred while denying user request with ID {id} by admin ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
+                return Json(new
+                {
+                    succes = false,
+                    error = ex.Message
+                }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        #endregion
+
+        #region Helper
 
         private bool IsTechnicianBusy(int technicianId)
         {

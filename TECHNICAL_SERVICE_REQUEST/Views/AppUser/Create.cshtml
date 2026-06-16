@@ -1,7 +1,7 @@
 ﻿@model TECHNICAL_SERVICE_REQUEST.Models.AppUserCreateViewModel
 @using TECHNICAL_SERVICE_REQUEST.Enumerables
 
-@{ 
+@{
     ViewBag.Title = "Create";
 
     var id = Model.Registration.Id.ToString();
@@ -12,177 +12,267 @@
     <link rel="stylesheet" href="~/Content/App/AppUser/Create.css" type="text/css" />
 }
 
-<section class="container center-child user-create-page">
-    <div class="panel panel-default user-panel">
-        <section class="panel-heading">
-            <h3 class="panel-title">
-                Create User Entry
-            </h3>
+@using (Html.BeginForm(
+    "Create",
+    "User",
+    new { id = id },
+    FormMethod.Post,
+    new
+    {
+        @class = "user-create-page container flex-col",
+        role = "form"
+    })
+)
+{
+    @Html.AntiForgeryToken()
+
+    @* Head Panel *@
+    <section class="head-panel bento-row flex-row">
+        <section class="left-panel panel">
+            <div class="panel-body flex-col flex-child-center-v full-body-content">
+                <div class="chip chip-success">
+                    <i class="glyphicon glyphicon-check"></i>
+                    User Registration
+                </div>
+                <h3 class="page-name text-primary bold-text">Create User Entry</h3>
+                <p class="page-description text-muted">Initialize a new system user record. Assign security clearances, department details, and contact identity parameters.</p>
+            </div>
         </section>
 
-        @using (Html.BeginForm(
-            "Create",
-            "User",
-            new { id = id },
-            FormMethod.Post,
-            new
-            {                
-                @class = "form-horizontal",
-                role = "form"
-            })
-        )
-        {
-            @Html.AntiForgeryToken()
-
+        <section class="right-panel panel flex-1">
             <section class="panel-body">
-                <div class="user-stepper center-text">
-                    <div class="row">
-                        <div class="col-xs-6 step-item active-step">
-                            <i class="fa fa-user-plus"></i>
-                            <div>User Information</div>
+                <h6 class="text-primary bold-text">SYSTEM STATUS CHECKLIST</h6>
+
+                <div class="progress-cotainer flex-col">
+                    <section class="flex-row flex-space-between flex-child-center-h">
+                        <h5>1. User Information</h5>
+                        <div class="chip chip-info">
+                            Active
                         </div>
-                        <div class="col-xs-6 step-item">
-                            <i class="fa fa-check-circle-o"></i>
-                            <div>Done</div>
-                        </div>
-                    </div>
+                    </section>
+
                     <div class="progress">
-                        <div class="progress-bar progress-bar-primary" style="width: 50%;"></div>
+                        <div class="progress-bar progress-bar-info" role="progressbar" aria-valuenow="50"
+                             aria-valuemin="0" aria-valuemax="100" style="width:50%">
+                        </div>
                     </div>
                 </div>
 
-                @* User role selection *@
-                <section class="form-section">
-                    <h4 class="form-section-title">User Role</h4>
-                    <div class="well flex-row flex-wrap flex-space-between account-type-well">
-                        <div>
-                            <label>
-                                @Html.RadioButtonFor(i => i.RoleId, AppUserRoleEnum.ADMIN, new { required = "required" })
-                                <strong>Administrator</strong>
-                            </label>
-                        </div>
-                        <div>
-                            <label>
-                                @Html.RadioButtonFor(i => i.RoleId, AppUserRoleEnum.IT, new { required = "required" })
-                                <strong>IT</strong>
-                            </label>
-                        </div>
-                        <div>
-                            <label>
-                                @Html.RadioButtonFor(i => i.RoleId, AppUserRoleEnum.STANDARD, new { required = "required" })
-                                <strong>Standard User</strong>
-                            </label>
-                        </div>
-                        @Html.ValidationMessageFor(model => model.RoleId)
+                <div class="flex-row flex-space-between flex-child-center-h">
+                    <h5>2. Done & Log</h5>
+
+                    <div class="chip chip-muted">
+                        Pending
                     </div>
-                </section>
+                </div>
 
-                <section class="form-section">
-                    <h4 class="form-section-title">User Information</h4>
-
-                    <div class="row">
-                        <div class="col-md-6">
-
-                            @* First Name *@
-                            <div class="form-group">
-                                <label class="control-label col-sm-4">First Name</label>
-                                <div class="col-sm-8">
-                                    @Html.TextBoxFor(model => model.FirstName, new { Value = Model.Registration.FirstName, @class = "form-control text-uppercase", required = "required" })
-                                    @Html.ValidationMessageFor(model => model.FirstName)
-                                </div>
-                            </div>
-
-                            @* Middle Name *@
-                            <div class="form-group">
-                                <label class="control-label col-sm-4">Middle Name</label>
-                                <div class="col-sm-8">
-                                    @Html.TextBoxFor(model => model.MiddleName, new { Value = Model.Registration.MiddleName, @class = "form-control text-uppercase" })
-                                    @Html.ValidationMessageFor(model => model.MiddleName)
-                                </div>
-                            </div>
-
-                            @* Last Name *@
-                            <div class="form-group">
-                                <label class="control-label col-sm-4">Last Name</label>
-                                <div class="col-sm-8">
-                                    @Html.TextBoxFor(model => model.LastName, new { Value = Model.Registration.LastName, @class = "form-control text-uppercase", required = "required" })
-                                    @Html.ValidationMessageFor(model => model.LastName)
-                                </div>
-                            </div>
-
-                            @* Extension Name *@
-                            <div class="form-group">
-                                <label class="control-label col-sm-4">Extension Name</label>
-                                <div class="col-sm-8">
-                                    @Html.TextBoxFor(model => model.ExtensionName, new { Value = Model.Registration.ExtensionName, @class = "form-control text-uppercase" })
-                                    @Html.ValidationMessageFor(model => model.ExtensionName)
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6">
-                            @* Email *@
-                            <div class="form-group">
-                                <label class="control-label col-sm-4">Email Address</label>
-                                <div class="col-sm-8">
-                                    @Html.TextBoxFor(model => model.Email, new { Value = Model.Registration.Email, @class = "form-control", required = "required" })
-                                    @Html.ValidationMessageFor(model => model.Email)
-                                </div>
-                            </div>
-
-                            @* Contact Number *@
-                            <div class="form-group">
-                                <label class="control-label col-sm-4">Contact Number</label>
-                                <div class="col-sm-8">
-                                    @Html.TextBoxFor(model => model.ContactNumber, new { Value = Model.Registration.ContactNumber, @class = "form-control", required = "required" })
-                                    @Html.ValidationMessageFor(model => model.ContactNumber)
-                                </div>
-                            </div>
-
-                            @* Office *@
-                            <div class="form-group">
-                                <label class="control-label col-sm-4">Office</label>
-                                <div class="col-sm-8">
-                                    @Html.TextBoxFor(model => model.Office, new { Value = Model.Registration.Office, @class = "form-control text-uppercase" })
-                                    @Html.ValidationMessageFor(model => model.Office)
-                                </div>
-                            </div>
-
-                            @* Position *@
-                            <div class="form-group">
-                                <label class="control-label col-sm-4">Position</label>
-                                <div class="col-sm-8">
-                                    @Html.TextBoxFor(model => model.Position, new { Value = Model.Registration.Position, @class = "form-control text-uppercase" })
-                                    @Html.ValidationMessageFor(model => model.Position)
-                                </div>
-                            </div>
-
-                            @* Expiry Date *@
-                            <div class="form-group">
-                                <label class="control-label col-sm-4">Expiry Date</label>
-                                <div class="col-sm-8">
-                                    @Html.TextBoxFor(model => model.ExpiryDate, new { type = "date", @class = "form-control" })
-                                    @Html.ValidationMessageFor(model => model.ExpiryDate)
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-                </section>
             </section>
 
-            <section class="panel-footer clearfix flex-row-reverse flex-wrap">
-                <button type="submit" class="btn btn-primary">
-                    Next Step <i class="fa fa-arrow-right"></i>
-                </button>
-
-                <button id="deny_user_request_button" type="button" class="btn btn-danger">
-                    Deny <i class="fa fa-arrow-right"></i>
-                </button>
+            <section class="panel-footer">
+                <p class="text-muted light-text">Step 1 out of 2</p>
             </section>
-        }
-    </div>
-</section>
+        </section>
+
+    </section>
+
+    @* Role Selection *@
+    <section class="role-selection-panel panel">
+        <div class="panel-body">
+            <h6 class="text-primary bold-text">SELECT USER ROLE</h6>
+
+            <section class="role-grid grid">
+                @* Administrator *@
+                <div class="role-card">
+                    <span class="icon-container">
+                        <i class="glyphicon glyphicon-tower"></i>
+                    </span>
+                    <h5 class="bold-text">Administrator</h5>
+                    <p class="light-text">Full structural control, user provisioning, and secure auditing clearances.</p>
+
+                    @Html.RadioButtonFor(i => i.RoleId, AppUserRoleEnum.ADMIN, new { @class = "associated-radio no-display", required = "required" })
+                </div>
+
+                @* IT *@
+                <div class="role-card">
+                    <span class="icon-container">
+                        <i class="glyphicon glyphicon-wrench"></i>
+                    </span>
+                    <h5 class="bold-text">Technician</h5>
+                    <p class="light-text">Technical configurations, service request processing, and hardware diagnostics.</p>
+
+                    @Html.RadioButtonFor(i => i.RoleId, AppUserRoleEnum.IT, new { @class = "associated-radio no-display", required = "required" })
+                </div>
+
+                @* Standard User *@
+                <div class="role-card">
+                    <span class="icon-container">
+                        <i class="glyphicon glyphicon-user"></i>
+                    </span>
+                    <h5 class="bold-text">Standard User</h5>
+                    <p class="light-text">Submit tickets, view pending updates, and configure standard profile details.</p>
+
+                    @Html.RadioButtonFor(i => i.RoleId, AppUserRoleEnum.STANDARD, new { @class = "associated-radio no-display", required = "required" })
+                </div>
+            </section>
+        </div>
+    </section>
+
+    @* Personal Information *@
+    <section class="personal-information-panel bento-row flex-row">
+        <section class="left-panel panel">
+            <div class="panel-body">
+                <div>
+                    <h5 class="text-primary bold-text">PERSONAL IDENTITY</h5>
+                    <p class="light-text">Match this record exactly with authorized payroll credentials.</p>
+                </div>
+
+                <section class="personal-information-grid grid">
+                    @* First Name *@
+                    <div class="value-pair">
+                        <p class="label">First Name</p>
+                        @Html.TextBoxFor(model => model.FirstName, new { Value = Model.Registration.FirstName, @class = "input text-uppercase", required = "required" })
+                        @Html.ValidationMessageFor(model => model.FirstName)
+                    </div>
+
+                    @* Middle Name *@
+                    <div class="value-pair">
+                        <p class="label">Middle Name</p>
+                        @Html.TextBoxFor(model => model.MiddleName, new { Value = Model.Registration.MiddleName, @class = "input text-uppercase" })
+                        @Html.ValidationMessageFor(model => model.MiddleName)
+                    </div>
+
+                    @* Last Name *@
+                    <div class="value-pair">
+                        <p class="label">Last Name</p>
+                        @Html.TextBoxFor(model => model.LastName, new { Value = Model.Registration.LastName, @class = "input text-uppercase", required = "required" })
+                        @Html.ValidationMessageFor(model => model.LastName)
+                    </div>
+
+                    @* Extension Name *@
+                    <div class="value-pair">
+                        <p class="label">Extension Name</p>
+                        @Html.TextBoxFor(model => model.ExtensionName, new { Value = Model.Registration.ExtensionName, @class = "input text-uppercase" })
+                        @Html.ValidationMessageFor(model => model.ExtensionName)
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <section class="right-panel panel flex-1">
+            <div class="panel-body">
+                <div>
+                    <h5 class="text-primary bold-text">CONTACT CREDENTIALS</h5>
+                    <p class="light-text">Operational secure networks routing protocols.</p>
+                </div>
+
+                <section class="contact-credentials-grid grid">
+                    @* Email *@
+                    <div class="value-pair">
+                        <p class="label">
+                            <i class="glyphicon glyphicon-envelope"></i>
+                            Email
+                        </p>
+                        @Html.TextBoxFor(model => model.Email, new { Value = Model.Registration.Email, @class = "input", required = "required" })
+                        @Html.ValidationMessageFor(model => model.Email)
+                    </div>
+
+                    @* Contact Number *@
+                    <div class="value-pair">
+                        <p class="label">
+                            <i class="glyphicon glyphicon-phone"></i>
+                            Contact Number
+                        </p>
+                        @Html.TextBoxFor(model => model.ContactNumber, new { Value = Model.Registration.ContactNumber, @class = "input", required = "required" })
+                        @Html.ValidationMessageFor(model => model.ContactNumber)
+                    </div>
+                </section>
+            </div>
+        </section>
+    </section>
+
+    @* Work Assignment Information *@
+    <section class="work-assignment-panel bento-row flex-row">
+        <section class="left-panel panel">
+            <div class="panel-body">
+                <div>
+                    <h5 class="text-primary bold-text">WORK ASSIGNMENT</h5>
+                    <p class="light-text">Specify the assigned institutional agency division.</p>
+                </div>
+
+                <section class="work-assignment-grid grid">
+                    @* Office *@
+                    <div class="value-pair">
+                        <p class="label">
+                            <i class="glyphicon glyphicon-home"></i>
+                            Office
+                        </p>
+                        @Html.TextBoxFor(model => model.Office, new { Value = Model.Registration.Office, @class = "input text-uppercase", required = "required" })
+                        @Html.ValidationMessageFor(model => model.Office)
+                    </div>
+
+                    @* Position *@
+                    <div class="value-pair">
+                        <p class="label">
+                            <i class="glyphicon glyphicon-credit-card"></i>
+                            Position
+                        </p>
+                        @Html.TextBoxFor(model => model.Position, new { Value = Model.Registration.Position, @class = "input text-uppercase" })
+                        @Html.ValidationMessageFor(model => model.Position)
+                    </div>
+
+                </section>
+            </div>
+        </section>
+
+        <section class="right-panel panel flex-1">
+            <div class="panel-body">
+                <div>
+                    <h5 class="text-primary bold-text">EXPIRY DATE</h5>
+                    <p class="light-text">Define temporary credential valid parameters.</p>
+                </div>
+
+                <section class="contact-credentials-grid grid">
+                    @* Expiry *@
+                    <div class="value-pair">
+                        <p class="label">
+                            <i class="glyphicon glyphicon-hourglass"></i>
+                            Expiry Date
+                        </p>
+                        @Html.TextBoxFor(model => model.ExpiryDate, new { type = "date", @class = "input" })
+                        @Html.ValidationMessageFor(model => model.ExpiryDate)
+                    </div>
+                </section>
+            </div>
+        </section>
+    </section>
+
+    @* Buttons *@
+    <section class="buttons-panel panel">
+        <div class="panel-body">
+            <div class="buttons-container flex-row flex-space-between">
+                <section class="info center-child">
+                    <span class="status-dot"></span>
+                    <p class="inline">
+                        Preparing user log: <strong>@Model.Registration.FirstName @Model.Registration.LastName</strong>
+                    </p>
+                </section>
+
+                <section class="buttons center-child">
+                    <button id="deny_user_request_button" type="button" class="btn btn-danger">
+                        <i class="glyphicon glyphicon-remove-sign"></i>
+                        Deny
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="glyphicon glyphicon-ok-sign"></i>
+                        Next Step
+                    </button>
+                </section>
+            </div>
+
+        </div>
+    </section>
+}
 
 @section Scripts {
     <script>
@@ -193,4 +283,5 @@
     </script>
 
     <script src="~/Scripts/App/AppUser/DenyRegistration.js" defer></script>
+    <script src="~/Scripts/App/AppUser/SelectUserRole.js" defer></script>
 }

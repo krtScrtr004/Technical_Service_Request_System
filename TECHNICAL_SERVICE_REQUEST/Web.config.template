@@ -8,17 +8,33 @@
 		<!-- For more information on Entity Framework configuration, visit http://go.microsoft.com/fwlink/?LinkID=237468 -->
 		<section name="entityFramework" type="System.Data.Entity.Internal.ConfigFile.EntityFrameworkSection, EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" requirePermission="false" />
 	</configSections>
+
+	<!-- Add connection strings -->
 	<connectionStrings>
-		<!-- Add Connection String -->
-		<add name="" />
+		<add name="[CONNECTION_NAME]"
+         connectionString="[CONNECTION_STRING]"
+         providerName="[CONNECTION_PROVIDER_NAME]" />
 	</connectionStrings>
-	<!-- Add secrets.config-->
-	<appSettings file="secrets.config">
+
+	<!-- Add secrets.appSettings.config-->
+	<appSettings file="secrets.appSettings.config">
 		<add key="webpages:Version" value="3.0.0.0" />
 		<add key="webpages:Enabled" value="false" />
 		<add key="ClientValidationEnabled" value="true" />
 		<add key="UnobtrusiveJavaScriptEnabled" value="true" />
+
+		<!-- Add Super Admin Settings -->
+		<add key="SUPER_ADMIN_ID" value="[SUPER_ADMIN_ID]" />
+		<add key="SUPER_ADMIN_FIRST_NAME" value="[SUPER_ADMIN_FIRST_NAME]" />
+		<add key="SUPER_ADMIN_MIDDLE_NAME" value="[SUPER_ADMIN_MIDDLE_NAME]" />
+		<add key="SUPER_ADMIN_LAST_NAME" value="[SUPER_ADMIN_LAST_NAME]" />
+		<add key="SUPER_ADMIN_CONTACT_NUMBER" value="[SUPER_ADMIN_CONTACT_NUMBER]" />
+		<add key="SUPER_ADMIN_EMAIL" value="[SUPER_ADMIN_EMAIL]" />
+		<add key="SUPER_ADMIN_CODE" value="[SUPER_ADMIN_CODE]" />
+		<add key="SUPER_ADMIN_OFFICE" value="[SUPER_ADMIN_OFFICE]" />
+		<add key="SUPER_ADMIN_POSITION" value="[SUPER_ADMIN_POSITION]" />
 	</appSettings>
+
 	<system.web>
 		<globalization culture="en-PH" uiCulture="en" />
 		<authentication mode="None" />
@@ -28,6 +44,13 @@
 			<error statusCode="403" redirect="~/Error/Unauthorized" />
 			<error statusCode="404" redirect="~/Error/NotFound" />
 		</customErrors>
+
+		<!-- Add machine key for encryption and validation -->
+		<machineKey
+			validationKey="[REPLACE_WITH_SECURE_KEY]"
+			decryptionKey="[REPLACE_WITH_SECURE_KEY]"
+			validation="SHA1"
+			decryption="AES" />
 	</system.web>
 	<system.webServer>
 		<modules>

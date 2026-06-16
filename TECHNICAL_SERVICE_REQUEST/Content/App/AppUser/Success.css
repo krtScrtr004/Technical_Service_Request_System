@@ -1,96 +1,139 @@
-﻿.success-panel {
-    width: 70%;
-    border-radius: var(--input-border-radius);
-    overflow: hidden;
+﻿.user-creation-success-page {
+    max-width: var(--max-width-std);
+    gap: var(--space);
 }
 
-.success-panel .panel-heading {
-    background: var(--primary);
-    border-color: var(--primary);
-}
-
-.success-panel .panel-title {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    font-weight: 600;
-}
-
-.success-subtitle {
-    margin: 1.25rem 0;
-    font-weight: 700;
-    color: var(--primary);
-}
-
-.success-table th {
-    width: 20%;
-    background-color: #f8f9fa;
-    color: var(--primary);
-}
-
-.success-table td {
-    vertical-align: middle !important;
-}
-
-.credential-chip {
-    display: inline-block;
-    font-size: 1.2rem;
-    padding: 0.5rem 0.85rem;
-}
-
-.success-panel .panel-footer {
-    background-color: #fff;
-}
-
-@media (max-width: 767px) {
-    .user-success-page {
-        padding-top: 1.5rem;
-        padding-bottom: 1.5rem;
-        padding-left: 0;
-        padding-right: 0;
+    .user-creation-success-page .chip {
+        margin-top: 0;
     }
 
-    .success-panel {
+.bento-row {
+    gap: var(--space);
+}
+
+.head-panel .panel-body {
+    padding-left: 3rem;
+}
+
+.head-panel .chip {
+    width: fit-content;
+}
+
+.head-panel .page-name {
+    font-size: 3rem;
+    margin-top: 1rem;
+    margin-bottom: 0;
+}
+
+.head-panel .page-description {
+    font-size: 1.3rem;
+    line-height: 2rem;
+    max-width: 70%;
+}
+
+.value-pair .label,
+.value-pair .glyphicon {
+    font-size: 1.3rem;
+    padding: 0;
+    font-weight: 400;
+    color: #50627c;
+}
+
+.value-pair .label {
+    text-align: left;
+    display: block;
+}
+
+.value-pair .input {
+    font-size: 1.5rem;
+    letter-spacing: 0.8px;
+    border-radius: 3px;
+    padding: 5px;
+    border: 1px solid var(--default);
+    width: 100%;
+}
+
+.grid {
+    gap: var(--space);
+}
+
+.account-identity-panel .left-panel {
+    width: 60%;
+}
+
+.default-password-container .value-container {
+    padding: 1rem;
+    width: fit-content;
+    border-radius: 8px;
+    margin-right: 1.3rem;
+}
+
+.default-password-container .value {
+    width: fit-content;
+    margin: 0;
+    color: #fff;
+}
+
+.default-password-container .glyphicon {
+    font-size: 1.5rem;
+    padding: 8px;
+    background: #d4dff0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.copy-alert.alert-success {
+    margin-top: 20px;
+}
+
+.secondary-account-identity-panel > .left-panel {
+    width: 40%;
+}
+
+.account-identity-grid,
+.term-parameters-grid {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+    .secondary-account-identity-grid > .value-pair,
+    .term-parameters-grid > .value-pair {
+        padding: 1rem;
+        background: #e8eaee;
+        border-radius: 8px;
+    }
+
+.buttons-panel .status-dot {
+    height: 7px;
+    aspect-ratio: 1/1;
+    margin-right: 5px;
+    background: var(--success);
+    border-radius: 50%;
+}
+
+@media (max-width: 1200px) {
+    .head-panel.bento-row {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 991px) {
+    .bento-row {
+        flex-direction: column;
+    }
+
+    .account-identity-panel .left-panel,
+    .secondary-account-identity-panel .left-panel {
         width: 100%;
     }
 
-    .success-panel .panel-heading,
-    .success-panel .panel-body,
-    .success-panel .panel-footer {
-        padding-left: 12px;
-        padding-right: 12px;
+    .secondary-account-identity-grid {
+        grid-template-columns: repeat(2, 1fr);
     }
+}
 
-    .success-subtitle {
-        font-size: 1.8rem;
-    }
-
-    .credential-chip {
-        font-size: 1.1rem;
-    }
-
-    .stack-on-mobile,
-    .stack-on-mobile tbody,
-    .stack-on-mobile tr,
-    .stack-on-mobile th,
-    .stack-on-mobile td {
-        display: block;
-        width: 100% !important;
-    }
-
-    .stack-on-mobile th {
-        margin-bottom: 4px;
-    }
-
-    .stack-on-mobile td {
-        margin-bottom: 10px;
-    }
-
-    .success-footer-actions .text-right {
-        text-align: left;
-    }
-
-    .success-footer-actions .btn {
-        width: 100%;
+@media (max-width: 768px) {
+    .secondary-account-identity-grid,
+    .term-parameters-grid {
+        grid-template-columns: 1fr;
     }
 }

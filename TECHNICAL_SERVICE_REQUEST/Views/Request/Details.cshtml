@@ -48,40 +48,80 @@
         Model.ScheduledStartTime.HasValue &&
         Model.ScheduledEndTime.HasValue;
 
-    Func<int, string> getStatusLabelClass = (status) =>
+    var id = Model.Id.ToString();
+    var referenceCode = Model.ReferenceCode;
+    var requestTypeName = Model.TypeId.HasValue && Model.TypeId != 0
+        ? Model.Type.Name
+        : Model.Others;
+    var severityId = Model.SeverityId.HasValue && Model.SeverityId > 0
+        ? Model.SeverityId.Value
+        : 0;
+    var severityName = severityId > 0
+        ? RequestSeverityEnum.DisplayName(severityId)
+        : "N/A";
+    var dateRequest = Model.DateRequest.HasValue
+        ? Model.DateRequest.Value.ToString("MMMM dd, yyyy hh:mm tt")
+        : "N/A";
+    var dateReceived = Model.DateRecieved.HasValue
+        ? Model.DateRecieved.Value.ToString("MMMM dd, yyyy hh:mm tt")
+        : "N/A";
+    var description = !string.IsNullOrWhiteSpace(Model.Description)
+        ? Model.Description.Trim()
+        : "N/A";
+    var historyCount = Model.RequestHistories.Count();
+
+    var clientLastName = Model.ClientLastName.Trim();
+    var clientFirstName = Model.ClientFirstName.Trim();
+    var clientMiddleName = !string.IsNullOrWhiteSpace(Model.ClientMiddleName)
+        ? Model.ClientMiddleName.Trim()
+        : "N/A";
+    var clientExtensionName = !string.IsNullOrWhiteSpace(Model.ClientExtensionName)
+        ? Model.ClientExtensionName.Trim()
+        : "N/A";
+    var clientEmail = !string.IsNullOrWhiteSpace(Model.ClientEmailAddress)
+            ? Model.ClientEmailAddress.Trim()
+            : "N/A";
+    var clientContactNumber = !string.IsNullOrWhiteSpace(Model.ClientContactNumber)
+            ? Model.ClientContactNumber.Trim()
+            : "N/A";
+    var clientOffice = !string.IsNullOrWhiteSpace(Model.ClientOffice)
+        ? Model.ClientOffice.Trim()
+        : "N/A";
+    var clientPosition = !string.IsNullOrWhiteSpace(Model.ClientPosition)
+        ? Model.ClientPosition.Trim()
+        : "N/A";
+
+    Func<int, string> getStatusChipClass = (status) =>
     {
         switch (status)
         {
-            case RequestStatusEnum.PENDING:
-                return "label label-warning status-label";
             case RequestStatusEnum.OPEN:
-                return "label label-primary status-label";
             case RequestStatusEnum.ONGOING:
-                return "label label-info status-label";
+                return "chip-info";
             case RequestStatusEnum.RESOLVED:
-                return "label label-success status-label";
+                return "chip-success";
             case RequestStatusEnum.CANCELLED:
-                return "label label-danger status-label";
+                return "chip-danger";
+            case RequestStatusEnum.PENDING:
             case RequestStatusEnum.CLOSED:
-                return "label label-default status-label";
             default:
-                return "label label-default status-label";
+                return "chip-muted";
         }
     };
 
-    Func<int, string> getSeverityLabelClass = (severity) =>
+    Func<int, string> getSeverityChipClass = (severity) =>
     {
         switch (severity)
         {
             case RequestSeverityEnum.LOW:
-                return "label label-success";
+                return "chip-success";
             case RequestSeverityEnum.MEDIUM:
-                return "label label-warning";
+                return "chip-warning";
             case RequestSeverityEnum.HIGH:
             case RequestSeverityEnum.CRITICAL:
-                return "label label-danger";
+                return "chip-danger";
             default:
-                return "label label-default";
+                return "chip-muted";
         }
     };
 }
@@ -92,288 +132,295 @@
 
 @Html.AntiForgeryToken()
 
-<section class="container tsr-detail-page-container">
-    <section class="panel panel-default tsr-content-panel">
+<section class="container tsr-detail-page-container flex-row-reverse">
 
-        @* Heading *@
-        <section class="panel-heading tsr-page-header flex-row flex-child-center-h flex-space-between flex-wrap">
-            <div class="tsr-page-header-main">
-                <p class="tsr-ref-code text-primary">REFERENCE CODE: @Model.ReferenceCode</p>
-
-                <div id="status_container" class="tsr-page-status">
-                    <span class="@getStatusLabelClass(statusId)">
-                        @statusName
-                    </span>
+    <section class="side-content flex-col">
+        @* Client Information *@
+        <section class="client-information panel">
+            <section class="panel-heading flex-row flex-space-between flex-child-center-h">
+                <div class="section-heading">
+                    <i class="glyphicon glyphicon-user"></i>
+                    <div>
+                        <h3>CLIENT INFORMATION</h3>
+                        <p>Core Requester Contact and Structural Listing</p>
+                    </div>
                 </div>
-            </div>
+            </section>
 
-            <div class="tsr-page-actions flex-row flex-wrap">
-                <a id="generate_tsrf_button" class="btn btn-success @generateTsrfButtonClass" href="@formLink">
+            <section class="panel-body">
+                @* Name *@
+                <section class="name-grid grid">
+                    <div class="value-pair">
+                        <p class="label text-uppercase">First Name</p>
+                        <h4 class="value text-uppercase">@clientFirstName</h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Middle Name</p>
+                        <h4 class="value">@clientMiddleName</h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Last Name</p>
+                        <h4 class="value">@clientLastName</h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Extension Name</p>
+                        <h4 class="value">@clientExtensionName</h4>
+                    </div>
+                </section>
+
+                @* Email, Contact, Office, Position *@
+                <section class="secondary-info-grid grid">
+                    <div class="value-pair">
+                        <i class="glyphicon glyphicon-envelope"></i>
+                        <div>
+                            <p class="label text-uppercase">Email</p>
+                            <h4 class="value">@clientEmail</h4>
+                        </div>
+                    </div>
+
+                    <div class="value-pair">
+                        <i class="glyphicon glyphicon-phone"></i>
+                        <div>
+                            <p class="label text-uppercase">Contact Number</p>
+                            <h4 class="value">@clientContactNumber</h4>
+                        </div>
+                    </div>
+
+                    <div class="value-pair">
+                        <i class="glyphicon glyphicon-home"></i>
+                        <div>
+                            <p class="label text-uppercase">Office</p>
+                            <h4 class="value">@clientOffice</h4>
+                        </div>
+                    </div>
+
+                    <div class="value-pair">
+                        <i class="glyphicon glyphicon-credit-card"></i>
+                        <div>
+                            <p class="label text-uppercase">Position</p>
+                            <h4 class="value">@clientPosition</h4>
+                        </div>
+                    </div>
+                </section>
+            </section>
+
+        </section>
+
+        <section class="action-buttons panel">
+            <div class="panel-body">
+                @if (isCancellable && isStandard)
+                {
+                    // Cancel Button
+                    <button id="cancel_request_button"
+                            class="btn btn-danger"
+                            type="button"
+                            data-request-id="@id">
+                        <i class="glyphicon glyphicon glyphicon-remove"></i>
+                        Cancel
+                    </button>
+                }
+
+                @* Generate Form Button *@
+                <a id="generate_tsrf_button"
+                   class="btn btn-success @generateTsrfButtonClass"
+                   href="@formLink">
                     <i class="glyphicon glyphicon-file"></i>
                     Generate TSRF
                 </a>
             </div>
         </section>
+    </section>
 
-        @* Body *@
-    <section class="panel-body tsr-page-body">
+    <section class="information-panel-container flex-col flex-1">
 
-        @{
-            var clientLastName = Model.ClientLastName.Trim();
-            var clientFirstName = Model.ClientFirstName.Trim();
-            var clientMiddleName = !string.IsNullOrWhiteSpace(Model.ClientMiddleName)
-                ? Model.ClientMiddleName.Trim()
-                : "N/A";
-            var clientExtensionName = !string.IsNullOrWhiteSpace(Model.ClientExtensionName)
-                ? Model.ClientExtensionName.Trim()
-                : "N/A";
-            var clientEmail = !string.IsNullOrWhiteSpace(Model.ClientEmailAddress)
-                    ? Model.ClientEmailAddress.Trim()
-                    : "N/A";
-            var clientContactNumber = !string.IsNullOrWhiteSpace(Model.ClientContactNumber)
-                    ? Model.ClientContactNumber.Trim()
-                    : "N/A";
-            var clientOffice = !string.IsNullOrWhiteSpace(Model.ClientOffice)
-                ? Model.ClientOffice.Trim()
-                : "N/A";
-            var clientPosition = !string.IsNullOrWhiteSpace(Model.ClientPosition)
-                ? Model.ClientPosition.Trim()
-                : "N/A";
-        }
-
-        @* Client Information *@
-        <section class="tsr-detail-section">
-            <div class="tsr-detail-section-header">
-                <h4 class="section-heading-title text-primary">
-                    <i class="glyphicon glyphicon-user"></i>
-                    CLIENT INFORMATION
-                </h4>
-            </div>
-
-            <div class="tsr-detail-grid tsr-detail-grid-3">
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text">LAST NAME</p>
-                    <p class="tsr-detail-value">@clientLastName</p>
-                </div>
-
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text">FIRST NAME</p>
-                    <p class="tsr-detail-value">@clientFirstName</p>
-                </div>
-
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text">MIDDLE NAME</p>
-                    <p class="tsr-detail-value">@(clientMiddleName ?? "N/A")</p>
-                </div>
-
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text">EXT. NAME</p>
-                    <p class="tsr-detail-value">@(clientExtensionName ?? "N/A")</p>
-                </div>
-
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text"><i class="glyphicon glyphicon-envelope"></i> EMAIL</p>
-                    <p class="tsr-detail-value">@clientEmail</p>
-                </div>
-
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text"><i class="glyphicon glyphicon-earphone"></i> CONTACT NUMBER</p>
-                    <p class="tsr-detail-value">@clientContactNumber</p>
-                </div>
-
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text">OFFICE</p>
-                    <p class="tsr-detail-value">@clientOffice</p>
-                </div>
-
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text">POSITION</p>
-                    <p class="tsr-detail-value">@clientPosition</p>
-                </div>
-            </div>
-        </section>
-
-        @{
-            var id = Model.Id.ToString();
-            var requestTypeName = Model.TypeId.HasValue && Model.TypeId != 0
-                ? Model.Type.Name
-                : Model.Others;
-            var  severityId = Model.SeverityId.HasValue && Model.SeverityId > 0
-                ? Model.SeverityId.Value
-                : 0;
-            var severityName = severityId > 0
-                ? RequestSeverityEnum.DisplayName(severityId)
-                : "N/A";
-            var dateRequest = Model.DateRequest.HasValue
-                ? Model.DateRequest.Value.ToString("MMMM dd, yyyy hh:mm tt")
-                : "N/A";
-            var dateReceived = Model.DateRecieved.HasValue
-                ? Model.DateRecieved.Value.ToString("MMMM dd, yyyy hh:mm tt")
-                : "N/A";
-            var description = !string.IsNullOrWhiteSpace(Model.Description)
-                ? Model.Description.Trim()
-                : "N/A";
-        }
         @* Request Information *@
-        <section class="tsr-detail-section">
-            <div class="tsr-detail-section-header">
-                <h4 class="section-heading-title text-primary">
+        <section class="request-information panel">
+            <section class="panel-heading flex-row flex-space-between flex-child-center-h">
+                <div class="section-heading">
                     <i class="glyphicon glyphicon-file"></i>
-                    REQUEST INFORMATION
-                </h4>
-            </div>
-
-            <div class="tsr-detail-grid tsr-detail-grid-2">
-                @* Request Type *@
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text">TYPE</p>
-                    <p class="tsr-detail-value">
-                        <span class="label label-info">@requestTypeName</span>
-                    </p>
-                </div>
-
-                @* Severity *@
-                <div class="tsr-detail-item">
-                    <p class="tsr-detail-label light-text">SEVERITY</p>
-                    <div class="tsr-detail-inline-actions flex-row flex-child-center-h flex-space-between flex-wrap">
-                        <p id="severity_container" class="tsr-inline-content">
-                            @if (severityId > 0)
-                            {
-                                <span class="@getSeverityLabelClass(severityId)">
-                                    @severityName
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="label label-default">N/A</span>
-                            }
-                        </p>
-
-                        @if (isIT && !isImmutable)
-                        {
-                            Html.RenderPartial("~/Views/Request/Partial/_UpdateSeverityModal.cshtml");
-                            <button type="button"
-                                    id="update_severity_button"
-                                    class="btn btn-link btn-xs" `
-                                    data-toggle="modal"
-                                    data-target="#update_severity_modal">
-                                Update
-                            </button>
-                        }
+                    <div>
+                        <h3>REQUEST INFORMATION</h3>
+                        <p>Asset Specs, Categorizations, and Timings</p>
                     </div>
                 </div>
+            </section>
 
-                @* Date Request *@
-                <div class="detail-item">
-                    <p class="tsr-detail-label light-text">DATE REQUESTED</p>
-                    <p class="tsr-detail-value wrap-text">
-                        @dateRequest
-                    </p>
-                </div>
+            <section class="panel-body">
+                <section class="primary-info-grid grid">
+                    <div class="value-pair">
+                        <p class="label text-uppercase">
+                            <i class="glyphicon glyphicon-tag"></i>
+                            Reference Code
+                        </p>
+                        <h4 class="value text-uppercase">@referenceCode</h4>
+                    </div>
 
-                @* Date Received *@
-                <div class="detail-item">
-                    <p class="tsr-detail-label light-text">DATE RECEIVED</p>
-                    <p class="tsr-detail-value wrap-text">
-                        @dateReceived
-                    </p>
-                </div>
+                    <div class="value-pair">
+                        <p class="label text-uppercase">
+                            <i class="glyphicon glyphicon-flag"></i>
+                            Status
+                        </p>
 
-                @* Description *@
-                <div class="tsr-detail-item tsr-detail-item-full">
-                    <div class="flex-row">
-                        <p class="tsr-detail-label light-text">DESCRIPTION</p>
+                        <div>
+                            <h6 class="value chip @getStatusChipClass(statusId) text-center">
+                                <span class="status-dot"></span>
+                                <span id="status_container">@statusName</span>
+                            </h6>
+                        </div>
+                    </div>
 
+                    <div class="value-pair">
+                        <p class="label text-uppercase">
+                            <i class="glyphicon glyphicon-tag"></i>
+                            Type
+                        </p>
+                        <div>
+                            <h6 class="value text-uppercase chip chip-info text-center">@requestTypeName</h6>
+                        </div>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">
+                            <i class="glyphicon glyphicon-flag"></i>
+                            Severity
+                        </p>
+
+                        <div class="severity-option-container flex-row">
+                            <h6 class="value chip @getSeverityChipClass(severityId)">
+                                <span class="severity-container">@severityName</span>
+                            </h6>
+
+                            @if (isIT && !isImmutable)
+                            {
+                                // Update Sverity
+                                @Html.Partial("~/Views/Request/Partial/_UpdateSeverityModal.cshtml");
+                                <button type="button"
+                                        id="update_severity_button"
+                                        class="btn btn-link btn-xs" `
+                                        data-toggle="modal"
+                                        data-target="#update_severity_modal">
+                                    Update
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">
+                            <i class="glyphicon glyphicon-calendar"></i>
+                            Date Requested
+                        </p>
+                        <h4 class="value">@dateRequest</h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">
+                            <i class="glyphicon glyphicon-time"></i>
+                            Date Received
+                        </p>
+                        <h4 class="value">@dateReceived</h4>
+                    </div>
+                </section>
+
+                <div class="description value-pair">
+                    <p class="label text-uppercase">
+                        <i class="glyphicon glyphicon-align-left"></i>
+                        Description
                         @if (isEditable)
                         {
                             <button type="button" class="edit-description-button btn-link unset-button" data-toggle="modal" data-target="#edit_description_modal">
-                                (<p class="text-success inline bold-text">
-                                    Update
-                                </p>)
+                                <p class="inline">
+                                    <em class="text-muted">(Update)</em>
+                                </p>
                             </button>
 
                             @Html.Partial("~/Views/Request/Partial/_EditDescriptionModal.cshtml", Model);
                         }
-
-                    </div>
-
-                    <p id="technical_service_request_description_container" class="tsr-detail-value wrap-text light-text">
-                        @description
                     </p>
+                    <p id="description_container">@description</p>
                 </div>
 
                 @* Equipment Detail *@
                 @if (isEquipmentRepairTroubleshootingService && hasEquipmentDetails)
                 {
-                    <div class="tsr-detail-item tsr-detail-item-full">
-                        <p class="tsr-detail-label light-text"><i class="glyphicon glyphicon-cog"></i> EQUIPMENT</p>
+                    <section class="optional-info-grid-container">
+                        <p class="text-uppercase">
+                            <i class="glyphicon glyphicon-hdd"> </i>
+                            Equipment Details
+                        </p>
 
-                        <div class="row tsr-schedule-wrap">
-                            <div class="col-sm-4 col-xs-12 tsr-schedule-item">
-                                <p class="tsr-schedule-item-label">ASSET TAG</p>
-                                <p class="tsr-schedule-item-value">@(Model.EquipmentAssetTag ?? "N/A")</p>
+                        <section class="optional-info-grid grid">
+                            <div class="value-pair">
+                                <p class="label text-uppercase">Asset Tag</p>
+                                <h4 class="value text-info">@(Model.EquipmentAssetTag ?? "N/A")</h4>
                             </div>
 
-                            <div class="col-sm-4 col-xs-12 tsr-schedule-item">
-                                <p class="tsr-schedule-item-label">MODEL</p>
-                                <p class="tsr-schedule-item-value">@(Model.EquipmentModel ?? "N/A")</p>
+                            <div class="value-pair">
+                                <p class="label text-uppercase">Model</p>
+                                <h4 class="value">@(Model.EquipmentModel ?? "N/A")</h4>
                             </div>
 
-                            <div class="col-sm-4 col-xs-12 tsr-schedule-item">
-                                <p class="tsr-schedule-item-label">TYPE</p>
-                                <p class="tsr-schedule-item-value">
-                                    <span class="label label-success">@(Model.EquipmentTypeName ?? "N/A")</span>
-                                </p>
+                            <div class="value-pair">
+                                <p class="label text-uppercase">Type</p>
+                                <div>
+                                    <h6 class="value chip chip-info">@(Model.EquipmentTypeName ?? "N/A")</h6>
+                                </div>
                             </div>
-                        </div>
-                    </div>
+                        </section>
+                    </section>
                 }
-
 
                 @* Schedule *@
                 @if (isScheduledService && hasScheduleDetails)
                 {
-                    <div class="tsr-detail-item tsr-detail-item-full">
-                        <p class="tsr-detail-label light-text"><i class="glyphicon glyphicon-calendar"></i> SCHEDULE</p>
+                    <section class="optional-info-grid-container">
+                        <p class="text-uppercase">
+                            <i class="glyphicon glyphicon-calendar"></i>
+                            Schedule Event Details
+                        </p>
 
-                        <div class="row tsr-schedule-wrap">
-                            <div class="col-sm-4 col-xs-12 tsr-schedule-item">
-                                <p class="tsr-schedule-item-label">DATE</p>
-                                <p class="tsr-schedule-item-value">@Model.ScheduledDate.Value.ToString("MMMM dd, yyyy")</p>
+                        <section class="optional-info-grid grid">
+                            <div class="value-pair">
+                                <p class="label text-uppercase">Date</p>
+                                <h4 class="value">@Model.ScheduledDate.Value.ToString("MMMM dd, yyyy")</h4>
                             </div>
 
-                            <div class="col-sm-4 col-xs-12 tsr-schedule-item">
-                                <p class="tsr-schedule-item-label">START</p>
-                                <p class="tsr-schedule-item-value">@DateTime.Today.Date.Add(Model.ScheduledStartTime.Value).ToString("hh:mm tt")</p>
+                            <div class="value-pair">
+                                <p class="label text-uppercase">Start</p>
+                                <h4 class="value">@DateTime.Today.Date.Add(Model.ScheduledStartTime.Value).ToString("hh:mm tt")</h4>
                             </div>
 
-                            <div class="col-sm-4 col-xs-12 tsr-schedule-item">
-                                <p class="tsr-schedule-item-label">END</p>
-                                <p class="tsr-schedule-item-value">@DateTime.Today.Date.Add(Model.ScheduledEndTime.Value).ToString("hh:mm tt")</p>
+                            <div class="value-pair">
+                                <p class="label text-uppercase">End</p>
+                                <h4 class="value">@DateTime.Today.Date.Add(Model.ScheduledEndTime.Value).ToString("hh:mm tt")</h4>
                             </div>
-                        </div>
-                    </div>
+                        </section>
+                    </section>
                 }
-
-            </div>
+            </section>
 
         </section>
 
-        @{ var historyCount = Model.RequestHistories.Count(); }
-
         @* Action History *@
-        <section class="tsr-detail-section">
-            <div class="flex-row flex-wrap flex-child-center-h flex-space-between detail-history-heading-row">
-                <h4 class="section-heading-title text-primary">
+        <section class="action-history-information panel">
+            <section class="panel-heading flex-row flex-space-between flex-child-center-h">
+                <div class="section-heading">
                     <i class="glyphicon glyphicon-cog"></i>
-                    ACTION HISTORY
-                </h4>
+                    <div>
+                        <h3>ACTION HISTORY</h3>
+                        <p>Creation Statistics, Telemetry Updates & Action Loops</p>
+                    </div>
+                </div>
 
                 @if (isIT && !isImmutable)
                 {
+                    // Action History Modal
                     Html.RenderPartial("~/Views/Request/Partial/_AddActionHistoryModal.cshtml");
                     <button id="add_action_history_button"
-                            class="btn btn-default"
+                            class="btn button"
                             type="button"
                             data-toggle="modal"
                             data-target="#add_action_history_modal">
@@ -381,45 +428,27 @@
                         Add
                     </button>
                 }
-            </div>
+            </section>
 
-            <section class="action-history-table-container table-responsive">
-                <table id="action_history_table" class="table table-bordered table-condensed action-history-table">
-                    <tbody>
-                        @if (historyCount > 0)
+            <section class=" panel-body">
+                <section class="action-history-list">
+                    @if (historyCount > 0)
+                    {
+                        Model.RequestHistories.Reverse();
+                        foreach (var history in Model.RequestHistories)
                         {
-                            foreach (var history in Model.RequestHistories)
-                            {
-                                Html.RenderPartial("~/Views/Request/Partial/_ActionHistoryRow.cshtml", history);
-                            }
+                            Html.RenderPartial(
+                                "~/Views/Request/Partial/_ActionHistoryItem.cshtml",
+                                history
+                            );
                         }
-                        else
-                        {
-                            <tr class="action-history-empty-row">
-                                <td class="text-primary light-text text-center">No Action History Available.</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                    }
+                </section>
+
             </section>
         </section>
 
-        @if (isCancellable && isStandard)
-        {
-            <section class="flex-row-reverse detail-cancel-row">
-                <button id="cancel_request_button"
-                        class="btn btn-danger center-child"
-                        type="button"
-                        data-request-id="@id">
-                    <i class="glyphicon glyphicon glyphicon-remove"></i>
-                    Cancel
-                </button>
-            </section>
-        }
-
     </section>
-    </section>
-
 </section>
 
 @section Scripts {

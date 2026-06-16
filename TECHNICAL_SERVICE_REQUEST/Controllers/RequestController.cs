@@ -6,6 +6,7 @@ using System.Data.Entity;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.Mvc;
@@ -196,7 +197,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             }
         }
 
-        // GET: TechnicalServiceRequests/Create
         [Authorize2]
         [AuthenticateUserPrivilege(new int[] { AppUserRoleEnum.STANDARD })]
         public ActionResult Create()
@@ -293,29 +293,17 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                             try { CreateEquipmentRepairTroubleshootingRequest(ref technicalServiceRequest, ref isQueued, out updatedEquipment); }
                             catch (Exception ex)
                             {
-                                TempData["alertModal"] = new AlertModalUtility()
-                                {
-                                    Title = "Error",
-                                    Message = ex.Message,
-                                    Status = AlertModalStatus.Error
-                                };
-                                ModelState.AddModelError("", "An error occurred while making a request: " + ex.Message);
+                                ModelState.AddModelError("EquipmentAssetTag", ex.Message);
                                 return View(technicalServiceRequestCreateViewModel);
                             }
-                            
+
                         }
                         else if (RequestTypeEnum.IsScheduleControlProcessRequest(selectedTechnicalServiceType.Value))
                         {
                             try { CreateScheduleControlProcessRequest(ref technicalServiceRequest); }
                             catch (Exception ex)
                             {
-                                TempData["alertModal"] = new AlertModalUtility()
-                                {
-                                    Title = "Error",
-                                    Message = ex.Message,
-                                    Status = AlertModalStatus.Error
-                                };
-                                ModelState.AddModelError("", "An error occurred while making a request: " + ex.Message);
+                                ModelState.AddModelError("ScheduledDate", ex.Message);
                                 return View(technicalServiceRequestCreateViewModel);
                             }
                         }
@@ -335,12 +323,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     }
                     else
                     {
-                        TempData["alertModal"] = new AlertModalUtility()
-                        {
-                            Title = "Invalid Service Type",
-                            Message = "Please select a valid service type or specify the details in the 'Others' field.",
-                            Status = AlertModalStatus.Error
-                        };
+                        ModelState.AddModelError("TypeId", "Please select a valid service type or specify the details in the 'Others' field.");
                         return View(technicalServiceRequestCreateViewModel);
                     }
 
@@ -425,8 +408,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         Log.Information($"Request with reference code {technicalServiceRequest.ReferenceCode} has been queued.");
                     }
 
-                    
-
                     return RedirectToAction("Index");
                 }
                 catch (Exception ex)
@@ -443,6 +424,392 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 }
             }
             return View(technicalServiceRequestCreateViewModel);
+        }
+
+        private string GenerateReferenceCode()
+        {
+            string currentYear = DateTime.Now.Year.ToString();
+
+            // Get the last code for the current year
+            var lastCode = _db.Requests
+                .Where(r => r.ReferenceCode.StartsWith(currentYear))
+                .OrderByDescending(r => r.ReferenceCode)
+                .Select(r => (string)r.ReferenceCode)
+                .FirstOrDefault();
+
+            int nextNumber = 1; // default if no records yet
+
+            if (!string.IsNullOrEmpty(lastCode))
+            {
+                // Extract the numeric part after "YYYY-"
+                string numericPart = lastCode.Split('-')[1];
+                nextNumber = int.Parse(numericPart) + 1;
+            }
+
+            // Format: 2026-000001
+            return $"{currentYear}-{nextNumber:D6}";
+        }
+
+        public int? GetAvailableTechnician()
+        {
+            var activeStatusIds = RequestStatusEnum.GetActiveStatusIds();
+            var scheduledControlProcessRequestIds = RequestTypeEnum.GetScheduledServiceIds();
+            var nonAssistedRequestIds = RequestTypeEnum.GetNonAssistedServiceIds();
+
+            var today = DateTime.Now.Date;
+
+            // Build a set of technicians currently busy with active requests
+            var busyTechnicianIds = _db.Requests
+                .Where(r =>
+                    // Check only active requests
+                    r.StatusId.HasValue &&
+                    activeStatusIds.Contains(r.StatusId.Value) &&
+                    // Check only assisted service requests
+                    r.TypeId.HasValue &&
+                    !nonAssistedRequestIds.Contains(r.TypeId.Value) &&
+                    (
+                        // Busy now
+                        !scheduledControlProcessRequestIds.Contains(r.TypeId.Value)
+                        ||
+                        // Busy only on scheduled day
+                        (r.ScheduledControlProcessDetail != null &&
+                         r.ScheduledControlProcessDetail.ScheduledDate.HasValue &&
+                         DbFunctions.TruncateTime(r.ScheduledControlProcessDetail.ScheduledDate.Value) == DbFunctions.TruncateTime(today))
+                    )
+                )
+                .Select(r => r.Histories
+                    .OrderByDescending(h => h.UpdatedAt)
+                    .Select(h => h.ActionTakenById)
+                    .FirstOrDefault())
+                .Where(id => id.HasValue)
+                .Select(id => id.Value)
+                .Distinct()
+                .ToList();
+
+            // Pick the least recently assigned, then by Id.
+            var availableTechnicianId = _db.AppUsers
+               .Where(r =>
+                   r.IsActive &&
+                   r.RoleId == AppUserRoleEnum.IT)
+               .Where(r => !r.ITAvailabilities.Any(a =>
+                   DbFunctions.TruncateTime(a.BlockDate) == today))
+               .Where(r => !busyTechnicianIds.Contains(r.Id))
+               .Select(r => new
+               {
+                   r.Id,
+                   LastAssignedAt = _db.RequestHistories
+                       .Where(h => h.ActionTakenById == r.Id)
+                       .Select(h => (DateTime?)h.UpdatedAt)
+                       .Max()
+               })
+               .OrderBy(r => r.LastAssignedAt ?? DateTime.MinValue)
+               .ThenBy(r => r.Id)
+               .Select(r => (int?)r.Id)
+               .FirstOrDefault();
+
+            return availableTechnicianId;
+        }
+
+        public int? GetAvailableTechnicianOnSchedule(DateTime? scheduleDate, TimeSpan? startTime, TimeSpan? endTime)
+        {
+            if (scheduleDate == null || startTime == null || endTime == null)
+            {
+                throw new Exception("Schedule Date, Start Time, and End Time must be provided.");
+            }
+
+            var itAccountTypeName = AppUserRoleEnum.DisplayName(AppUserRoleEnum.IT);
+
+            // Requests in these statuses are still actively consuming a technician
+            var activeStatusIds = RequestStatusEnum.GetActiveStatusIds();
+            var scheduledControlProcessRequestIds = RequestTypeEnum.GetScheduledServiceIds();
+            var nonAssistedRequestIds = RequestTypeEnum.GetNonAssistedServiceIds();
+
+            // Build a set of technicians currently busy with active requests
+            var busyTechnicianIds = _db.Requests
+                .Where(r =>
+                    // Check only active requests
+                    r.StatusId.HasValue &&
+                    activeStatusIds.Contains(r.StatusId.Value) &&
+                    // Check only scheduled control process requests
+                    r.TypeId.HasValue &&
+                    !nonAssistedRequestIds.Contains(r.TypeId.Value) &&
+                    scheduledControlProcessRequestIds.Contains(r.TypeId.Value) &&
+                    // Check if the request is scheduled on the same date as the new request
+                    r.ScheduledControlProcessDetail != null &&
+                    DbFunctions.TruncateTime(r.ScheduledControlProcessDetail.ScheduledDate) == DbFunctions.TruncateTime(scheduleDate) &&
+                    // Check if the scheduled time is overlapping with the new request's schedule
+                    r.ScheduledControlProcessDetail.ScheduledStartTime.HasValue &&
+                    r.ScheduledControlProcessDetail.ScheduledEndTime.HasValue &&
+                    startTime.HasValue &&
+                    endTime.HasValue &&
+                    (
+                        (startTime >= r.ScheduledControlProcessDetail.ScheduledStartTime &&
+                         startTime < r.ScheduledControlProcessDetail.ScheduledEndTime) ||
+                        (endTime > r.ScheduledControlProcessDetail.ScheduledStartTime &&
+                         endTime <= r.ScheduledControlProcessDetail.ScheduledEndTime) ||
+                        (startTime <= r.ScheduledControlProcessDetail.ScheduledStartTime &&
+                         endTime >= r.ScheduledControlProcessDetail.ScheduledEndTime)
+                    )
+                )
+                .Select(r => r.Histories
+                    .OrderByDescending(h => h.UpdatedAt)
+                    .Select(h => h.ActionTakenById)
+                    .FirstOrDefault())
+                .Where(id => id.HasValue)
+                .Select(id => id.Value)
+                .Distinct()
+                .ToList();
+
+
+            // Pick the least recently assigned (fairness), then by Id.
+            var availableTechnicianId = _db.AppUsers
+                .Where(r =>
+                    r.IsActive &&
+                    r.RoleId == AppUserRoleEnum.IT
+                )
+                .Where(r => !r.ITAvailabilities.Any(a =>
+                    DbFunctions.TruncateTime(a.BlockDate) == DbFunctions.TruncateTime(scheduleDate)))
+                .Where(r => !busyTechnicianIds.Contains(r.Id))
+                .Select(r => new
+                {
+                    r.Id,
+                    LastAssignedAt = _db.RequestHistories
+                        .Where(h => h.ActionTakenById == r.Id)
+                        .Select(h => (DateTime?)h.UpdatedAt)
+                        .Max()
+                })
+                .OrderBy(r => r.LastAssignedAt ?? DateTime.MinValue)
+                .ThenBy(r => r.Id)
+                .Select(r => (int?)r.Id)
+                .FirstOrDefault();
+
+            return availableTechnicianId;
+        }
+
+        private void CreateEquipmentRepairTroubleshootingRequest(
+            ref Request technicalServiceRequest,
+            ref bool isQueued,
+            out Equipment updatedEquipment)
+        {
+            updatedEquipment = null;
+
+            int? availableTechnicianId = GetAvailableTechnician();
+            if (availableTechnicianId.HasValue)
+            {
+                // If there is available technician, create a new history record
+                technicalServiceRequest.Histories = new List<RequestHistory>
+                {
+                    new RequestHistory
+                    {
+                        ActionTakenById = availableTechnicianId,
+                        StatusId = (int)RequestStatusEnum.ONGOING,
+                        DateAction = DateTime.Now,
+                        UpdatedAt = DateTime.Now
+                    }
+                };
+                technicalServiceRequest.StatusId =
+                    (int)RequestStatusEnum.ONGOING;
+            }
+            else
+            {
+                isQueued = true;
+                technicalServiceRequest.StatusId = (int)RequestStatusEnum.PENDING;
+            }
+
+            /**
+            * If equipment details are provided, try to find the equipment  
+            * in the database and associate it with the request. 
+            */
+            var serviceType = technicalServiceRequest.TypeId.HasValue
+                ? technicalServiceRequest.TypeId.Value
+                : 0;
+            if (serviceType == (int)RequestTypeEnum.EQUIPMENT_REPAIR_TROUBLESHOOTING)
+            {
+                var equipmentDetails = technicalServiceRequest.Equipment;
+                if (equipmentDetails != null && !string.IsNullOrWhiteSpace(equipmentDetails.AssetTag))
+                {
+                    var equipmentService = new EquipmentService();
+
+                    // Normalize and search for existing equipment by Asset Tag
+                    var normalizedAssetTag = equipmentService.NormalizeAssetTag(equipmentDetails.AssetTag);
+                    equipmentDetails.AssetTag = normalizedAssetTag;
+
+                    var existingEquipment = equipmentService.GetEquipmentByAssetTag(normalizedAssetTag);
+                    if (existingEquipment != null)
+                    {
+                        // Check if equipment is active
+                        var activeEquipmentIds = EquipmentStatusEnum.GetActiveIds();
+                        var isActive =
+                            existingEquipment.StatusId.HasValue &&
+                            activeEquipmentIds.Contains(existingEquipment.StatusId.Value);
+                        if (!isActive)
+                        {
+                            throw new Exception("You cannot select an inactive equipment.");
+                        }
+
+                        // Check if equipment is already under repair
+                        var isUnderRepair = existingEquipment.StatusId == (int)EquipmentStatusEnum.UNDER_REPAIR;
+                        if (isUnderRepair)
+                        {
+                            throw new Exception("Selected equipment is currently under repair.");
+                        }
+
+                        existingEquipment.StatusId = (int)EquipmentStatusEnum.UNDER_REPAIR;
+                        existingEquipment.RepairCount++;
+                        updatedEquipment = existingEquipment;
+
+                        // Associate existing equipment with the request
+                        technicalServiceRequest.EquipmentId = existingEquipment.Id;
+                        technicalServiceRequest.Equipment = null; // Set to null to avoid creating a new record
+
+                        _db.Entry(existingEquipment).State = EntityState.Modified;
+                    }
+                    else
+                    {
+                        // New equipment will be created
+                        equipmentDetails.Model = equipmentDetails.Model.Trim().ToUpperInvariant();
+                        equipmentDetails.LocationId = null;
+                        equipmentDetails.StatusId = (int)EquipmentStatusEnum.UNDER_REPAIR;
+                        equipmentDetails.RepairCount = 1;
+                        equipmentDetails.CreatedById = GetAppUserSession()?.Id;
+                        equipmentDetails.CreatedAt = DateTime.UtcNow;
+                        equipmentDetails.UpdatedAt = DateTime.UtcNow;
+
+                        _db.Equipments.Add(equipmentDetails);
+                    }
+                }
+                else
+                {
+                    // No equipment details provided for repair request
+                    technicalServiceRequest.EquipmentId = null;
+                    technicalServiceRequest.Equipment = null;
+                }
+            }
+            else
+            {
+                // Service type is not Equipment Repair/Troubleshooting, invalidate equipment
+                technicalServiceRequest.EquipmentId = null;
+                technicalServiceRequest.Equipment = null;
+            }
+
+            // Invalidate schedule fields
+            technicalServiceRequest.ScheduledControlProcessDetailId = null;
+            technicalServiceRequest.ScheduledControlProcessDetail = null;
+        }
+
+        private void CreateScheduleControlProcessRequest(ref Request technicalServiceRequest)
+        {
+            var scheduledControlProcessDetail = technicalServiceRequest.ScheduledControlProcessDetail;
+            var scheduledDate = scheduledControlProcessDetail.ScheduledDate;
+            if (!scheduledDate.HasValue)
+            {
+                throw new Exception("Schedule is not defined.");
+            }
+
+            var serviceType = technicalServiceRequest.TypeId;
+            if (!serviceType.HasValue)
+            {
+                throw new Exception("Please select a valid service type.");
+            }
+
+            var newScheduledDate = scheduledControlProcessDetail.ScheduledDate;
+            var newStartTime = scheduledControlProcessDetail.ScheduledStartTime;
+            var newEndTime = scheduledControlProcessDetail.ScheduledEndTime;
+            var inactiveStatusIds = new int[]
+            {
+                (int)RequestStatusEnum.RESOLVED,
+                (int)RequestStatusEnum.CANCELLED,
+                (int)RequestStatusEnum.CLOSED
+            };
+
+            // Get all schedules on the same day
+            var sameDaySchedules = _db.Requests
+                .Where(i =>
+                    DbFunctions.TruncateTime(i.ScheduledControlProcessDetail.ScheduledDate) == DbFunctions.TruncateTime(newScheduledDate) &&
+                    i.StatusId.HasValue &&
+                    !inactiveStatusIds.Contains(i.StatusId.Value)
+                )
+                .ToList();
+
+            // Check whether the schedule is not conflictiing with other requests
+            var isConflicting = sameDaySchedules.Any(i =>
+            (newStartTime >= i.ScheduledControlProcessDetail.ScheduledStartTime && newStartTime < i.ScheduledControlProcessDetail.ScheduledEndTime) ||
+            (newEndTime > i.ScheduledControlProcessDetail.ScheduledStartTime && newEndTime <= i.ScheduledControlProcessDetail.ScheduledEndTime) ||
+            (newStartTime <= i.ScheduledControlProcessDetail.ScheduledStartTime && newEndTime >= i.ScheduledControlProcessDetail.ScheduledEndTime)
+        );
+            if (isConflicting == true)
+            {
+                throw new Exception("Selected Date and Time is already reserved. Please select another schedule.");
+            }
+
+            // Check for limits per day
+            switch (serviceType)
+            {
+                case (int)RequestTypeEnum.ZOOM_WEBEX_LINK:
+                    if (sameDaySchedules.Count(i =>
+                        i.TypeId == serviceType &&
+                        i.StatusId == (int)RequestStatusEnum.PENDING) >= RequestScheduleLimitEnum.ZOOM_WEBEX_LINK)
+                    {
+                        throw new Exception("The maximum number of requests for Zoom/Webex Link on the selected date has been reached. Please select another schedule.");
+                    }
+                    break;
+                case (int)RequestTypeEnum.LIVESTREAM_SETUP:
+                    if (sameDaySchedules.Count(i =>
+                        i.TypeId == serviceType &&
+                        i.StatusId == (int)RequestStatusEnum.PENDING) >=
+                        RequestScheduleLimitEnum.LIVESTREAM_SETUP)
+                    {
+                        throw new Exception("The maximum number of requests for Livestream Setup on the selected date has been reached. Please select another schedule.");
+                    }
+                    break;
+                case (int)RequestTypeEnum.AUDIO_VISUAL_SETUP:
+                    if (sameDaySchedules.Count(i =>
+                        i.TypeId == serviceType &&
+                        i.StatusId == (int)RequestStatusEnum.PENDING) >=
+                        RequestScheduleLimitEnum.AUDIO_VISUAL_SETUP)
+                    {
+                        throw new Exception("The maximum number of requests for Audio Visual Setup on the selected date has been reached. Please select another schedule.");
+                    }
+                    break;
+            }
+
+            // If schedule is valid, assign to technician and create history record
+            var assignedTechnician = GetAvailableTechnicianOnSchedule(newScheduledDate, newStartTime, newEndTime);
+            if (!assignedTechnician.HasValue)
+            {
+                throw new Exception("No available technicians on the selected schedule. Please select another schedule.");
+            }
+
+            technicalServiceRequest.Histories = new List<RequestHistory>
+            {
+               // Create a history record for the assigned technician with a status of "Pending" since the action is not yet taken
+                new RequestHistory
+                {
+                    ActionTakenById = assignedTechnician,
+                    ActionTaken = "",
+                    DateAction = DateTime.Now,
+                    UpdatedAt = DateTime.Now,
+                    StatusId = (int)RequestStatusEnum.PENDING
+                }
+            };
+            technicalServiceRequest.StatusId = (int)RequestStatusEnum.PENDING;
+
+            // Invalidate equipment fields
+            technicalServiceRequest.EquipmentId = null;
+            technicalServiceRequest.Equipment = null;
+        }
+
+        private void CreateNonAssistedRequest(ref Request technicalServiceRequest)
+        {
+            // Assign an automatic status of "Ongoing" 
+            technicalServiceRequest.StatusId = (int)RequestStatusEnum.ONGOING;
+
+            // Invalidate equipment fields
+            technicalServiceRequest.EquipmentId = null;
+            technicalServiceRequest.Equipment = null;
+            // Invalidate schedule fields
+            technicalServiceRequest.ScheduledControlProcessDetailId = null;
+            technicalServiceRequest.ScheduledControlProcessDetail = null;
         }
 
         #region API
@@ -473,9 +840,29 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 var sortColumn = Request["order[0][column]"];
                 var sortDirection = Request["order[0][dir]"];
 
-                var typeFilter = Request["typeFilter"];
-                var statusFilter = Request["statusFilter"];
-                var dateRequestFilter = Request["dateRequestFilter"];
+                string[] ownershipFilters = !string.IsNullOrEmpty(Request["ownershipFilters"])
+                        ? Request["ownershipFilters"]
+                            .Split(',')
+                            .ToArray()
+                        : new string[] { };
+                int[] typeFilters = !string.IsNullOrEmpty(Request["typeFilters"])
+                        ? Request["typeFilters"]
+                            .Split(',')
+                            .Select(int.Parse)
+                            .ToArray()
+                        : new int[] { };
+                int[] statusFilters = !string.IsNullOrEmpty(Request["statusFilters"])
+                        ? Request["statusFilters"]
+                            .Split(',')
+                            .Select(int.Parse)
+                            .ToArray()
+                        : new int[] { };
+                int[] dateRequestFilters = !string.IsNullOrEmpty(Request["dateRequestFilters"])
+                    ? Request["dateRequestFilters"]
+                        .Split(',')
+                        .Select(int.Parse)
+                        .ToArray()
+                    : new int[] { };
 
                 // Parse parameters
                 int pageSize = length != null ? Convert.ToInt32(length) : 10;
@@ -485,149 +872,33 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Base query
                 IQueryable<Request> query = _db.Requests
                     .Include(r => r.Client)
+                    .Include(r => r.Histories)
                     .AsQueryable();
-                if (associatedUser.RoleId == AppUserRoleEnum.ADMIN)
-                {
-                    // Admin can see all requests
-                    query = _db.Requests
-                        .Include(t => t.Type)
-                        .Include(t => t.Status);
-                }
-                else if (associatedUser.RoleId == AppUserRoleEnum.IT)
-                {
-                    var nonAssistedServiceIds = RequestTypeEnum.GetNonAssistedServiceIds();
 
-                    /**
-                     * IT can see requests:
-                     * - They have taken action on (based on TechnicalServiceRequestHistories)
-                     * - Non-Assisted requests
-                     */
-                    query = _db.Requests
-                        .Include(t => t.Type)
-                        .Include(t => t.Status)
-                        .Where(t => t.Histories
-                            .Any(h => h.ActionTakenById == associatedUser.Id) ||
-                            (t.TypeId.HasValue &&
-                            nonAssistedServiceIds.Contains(t.TypeId.Value)
-                        ));
-                }
-                else if (associatedUser.RoleId == AppUserRoleEnum.STANDARD)
+                // Apply allowed viewable request filter based on role
+                query = this.ApplyFilterBasedOnCurrentUserRole(query, associatedUser.Id, associatedUser.RoleId);
+
+                if (ownershipFilters.Length > 0 && !string.IsNullOrEmpty(ownershipFilters[0]))
                 {
-                    // Standard users can only see their own requests
-                    query = _db.Requests
-                        .Include(t => t.Type)
-                        .Include(t => t.Status)
-                        .Where(t => t.ClientId == associatedUser.Id);
-                }
-                else
-                {
-                    throw new Exception("Invalid account type.");
+                    query = this.ApplyOwnershipFilter(query, associatedUser.Id, ownershipFilters);
                 }
 
                 // Apply Type filter
-                if (!string.IsNullOrEmpty(typeFilter))
+                if (typeFilters.Length > 0 && typeFilters[0] > 0)
                 {
-                    if (int.TryParse(typeFilter, out int typeIntValue) && typeIntValue > 0)
-                    {
-                        // Filter specific type
-                        if (typeIntValue == 100)
-                        {
-                            query = query.Where(i => !string.IsNullOrEmpty(i.Others));
-                        }
-                        else
-                        {
-                            query = query.Where(i => i.TypeId == typeIntValue);
-                        }
-                    }
-                    else if (typeFilter == "assigned")
-                    {
-                        var nonAssistedServices = RequestTypeEnum.GetNonAssistedServiceIds();
-                        query = query.Where(i =>
-                            i.TypeId.HasValue &&
-                            !nonAssistedServices.Contains(i.TypeId.Value) &&
-                            i.Histories
-                            .Any(h => h.ActionTakenById == associatedUser.Id)
-                        );
-                    }
-                    else if (typeFilter == "non-assisted")
-                    {
-                        var nonAssistedServices = RequestTypeEnum.GetNonAssistedServiceIds();
-                        query = query.Where(i =>
-                            i.TypeId.HasValue &&
-                            nonAssistedServices.Contains(i.TypeId.Value)
-                        );
-                    }
-                    else if (typeFilter == "queued")
-                    {
-                        var queuedRequestIds = _db.RequestQueues
-                            .Include(q => q.Request)
-                            .Where(q =>
-                                !q.IsProcessed &&
-                                 q.Request.StatusId.HasValue &&
-                                 q.Request.StatusId.Value == (int)RequestStatusEnum.PENDING)
-                            .Select(q => q.RequestId)
-                            .ToList();
-
-                        // Reset base query to fetch only queued requests
-                        query = _db.Requests
-                            .Include(t => t.Type)
-                            .Include(t => t.Status)
-                            .Where(i =>
-                                queuedRequestIds.Contains(i.Id) &&
-                                i.StatusId.HasValue &&
-                                i.StatusId.Value == (int)RequestStatusEnum.PENDING
-                            );
-                    }
+                    query = this.ApplyTypeFilter(query, typeFilters);
                 }
 
                 // Apply Status filter
-                if (!string.IsNullOrEmpty(statusFilter) && int.TryParse(statusFilter, out int statusIntValue) && statusIntValue > 0)
+                if (statusFilters.Length > 0 && statusFilters[0] > 0)
                 {
-                    query = query.Where(i => i.StatusId == statusIntValue);
+                    query = this.ApplyStatusFilter(query, statusFilters);
                 }
 
-                // Apply Date Request filter
-                if (!string.IsNullOrEmpty(dateRequestFilter) &&
-                    int.TryParse(dateRequestFilter, out var dateRequestIntValue) &&
-                    dateRequestIntValue > 0)
+                // Apply filter by request date
+                if (dateRequestFilters.Length > 0 && dateRequestFilters[0] > 0)
                 {
-                    var now = DateTime.Now;
-                    var today = now.Date;
-
-                    switch (dateRequestIntValue)
-                    {
-                        case 1: // Today
-                            query = query.Where(i =>
-                                i.DateRequest.HasValue &&
-                                DbFunctions.TruncateTime(i.DateRequest.Value) == DbFunctions.TruncateTime(today)
-                            );
-                            break;
-
-                        case 2: // This Week
-                            var weekStart = GeneralUtilities.GetStartOfWeek(today, DayOfWeek.Monday); // or Sunday
-                            var nextWeekStart = weekStart.AddDays(7);
-
-                            query = query.Where(i =>
-                                i.DateRequest.HasValue &&
-                                i.DateRequest.Value >= weekStart &&
-                                i.DateRequest.Value < nextWeekStart);
-                            break;
-
-
-                        case 3: // This Month
-                            query = query.Where(i =>
-                                i.DateRequest.HasValue &&
-                                i.DateRequest.Value.Year == now.Year &&
-                                i.DateRequest.Value.Month == now.Month);
-                            break;
-
-                        case 4: // This Year
-                            query = query.Where(i =>
-                                i.DateRequest.HasValue &&
-                                i.DateRequest.Value.Year == now.Year);
-                            break;
-
-                    }
+                    query = this.ApplyRequestDateFilter(query, dateRequestFilters);
                 }
 
                 // Get total records before filtering
@@ -636,19 +907,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply search filter
                 if (!string.IsNullOrEmpty(searchValue))
                 {
-                    query = query.Where(t =>
-                        t.ReferenceCode.Contains(searchValue) ||
-                        t.Client.FirstName.Contains(searchValue) ||
-                        t.Client.LastName.Contains(searchValue) ||
-                        t.Client.MiddleName.Contains(searchValue) ||
-                        t.Client.ExtensionName.Contains(searchValue) ||
-                        t.Client.Email.Contains(searchValue) ||
-                        t.Client.ContactNumber.Contains(searchValue) ||
-                        t.Client.Office.Contains(searchValue) ||
-                        t.Type.Name.Contains(searchValue) ||
-                        t.Status.Name.Contains(searchValue) ||
-                        t.Others.Contains(searchValue)
-                    );
+                    query = this.ApplySearchFilter(query, searchValue);
                 }
 
                 // Get filtered count
@@ -657,38 +916,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply sorting
                 if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
                 {
-                    int columnIndex = Convert.ToInt32(sortColumn);
-                    switch (columnIndex)
-                    {
-                        case 1: // Reference Code
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.ReferenceCode)
-                                : query.OrderByDescending(t => t.ReferenceCode);
-                            break;
-                        case 2: // Client Name
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.Client.LastName)
-                                : query.OrderByDescending(t => t.Client.LastName);
-                            break;
-                        case 3: // Service Type
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.Type.Name)
-                                : query.OrderByDescending(t => t.Type.Name);
-                            break;
-                        case 4: // Status
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.Status.Name)
-                                : query.OrderByDescending(t => t.Status.Name);
-                            break;
-                        case 5: // Date Requested
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(t => t.DateRequest)
-                                : query.OrderByDescending(t => t.DateRequest);
-                            break;
-                        default:
-                            query = query.OrderByDescending(t => t.DateRequest);
-                            break;
-                    }
+                    query = this.ApplySorting(query, Convert.ToInt32(sortColumn), sortDirection);
                 }
                 else
                 {
@@ -734,6 +962,218 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 Log.Error(ex, $"An error occurred while user was fetching technical service requests with ID {GetAppUserSession()?.Id.ToString() ?? "Unknown"}.");
                 return Json(new { error = ex.Message }, JsonRequestBehavior.AllowGet);
             }
+        }
+
+        private IQueryable<Request> ApplyFilterBasedOnCurrentUserRole(IQueryable<Request> query, int currentUserId, int currentUserRoleId)
+        {
+            if (currentUserId < 0)
+            {
+                throw new Exception("Invalid user ID.");
+            }
+
+            if (currentUserRoleId == AppUserRoleEnum.ADMIN)
+            {
+                // Admin can see all requests
+                query = _db.Requests
+                    .Include(t => t.Type)
+                    .Include(t => t.Status);
+            }
+            else if (currentUserRoleId == AppUserRoleEnum.IT)
+            {
+                var nonAssistedServiceIds = RequestTypeEnum.GetNonAssistedServiceIds();
+
+                /**
+                 * IT can see requests:
+                 * - They have taken action on (based on TechnicalServiceRequestHistories)
+                 * - Non-Assisted requests
+                 */
+                query = _db.Requests
+                    .Include(t => t.Type)
+                    .Include(t => t.Status)
+                    .Where(t => t.Histories
+                        .Any(h => h.ActionTakenById == currentUserId) ||
+                        (t.TypeId.HasValue &&
+                        nonAssistedServiceIds.Contains(t.TypeId.Value)
+                    ));
+            }
+            else if (currentUserRoleId == AppUserRoleEnum.STANDARD)
+            {
+                // Standard users can only see their own requests
+                query = _db.Requests
+                    .Include(t => t.Type)
+                    .Include(t => t.Status)
+                    .Where(t => t.ClientId == currentUserId);
+            }
+            else
+            {
+                throw new Exception("Invalid account type.");
+            }
+
+            return query;
+        }
+
+        private IQueryable<Request> ApplyOwnershipFilter(IQueryable<Request> query, int currentUserId, string[] ownerships)
+        {
+            if (ownerships == null || ownerships.Length == 0)
+            {
+                return query;
+            }
+
+            var includeAssigned = ownerships.Contains("assigned");
+            var includeNonAssisted = ownerships.Contains("non-assisted");
+            var includeQueued = ownerships.Contains("queued");
+
+            if (!includeAssigned && !includeNonAssisted && !includeQueued)
+            {
+                return query;
+            }
+
+            var nonAssistedServices = RequestTypeEnum.GetNonAssistedServiceIds();
+
+            var queuedRequestIds = includeQueued
+                ? _db.RequestQueues
+                    .Where(q =>
+                        !q.IsProcessed &&
+                        q.Request.StatusId.HasValue &&
+                        q.Request.StatusId.Value == (int)RequestStatusEnum.PENDING)
+                    .Select(q => q.RequestId)
+                    .ToArray()
+                : new int[] { };
+
+            query = query.Where(i =>
+                (includeAssigned &&
+                    i.TypeId.HasValue &&
+                    !nonAssistedServices.Contains(i.TypeId.Value) &&
+                    i.Histories.Any(h => h.ActionTakenById == currentUserId))
+                ||
+                (includeNonAssisted &&
+                    i.TypeId.HasValue &&
+                    nonAssistedServices.Contains(i.TypeId.Value))
+                ||
+                (includeQueued &&
+                    queuedRequestIds.Contains(i.Id) &&
+                    i.StatusId.HasValue &&
+                    i.StatusId.Value == (int)RequestStatusEnum.PENDING)
+            );
+
+            return query;
+        }
+
+        private IQueryable<Request> ApplyTypeFilter(IQueryable<Request> query, int[] types)
+        {
+            if (query.Count() == 0)
+            {
+                return query;
+            }
+
+            var includeOthers = types.Contains(100);
+            query = query.Where(i =>
+                types.Contains(i.Type.Id) ||
+                (includeOthers && i.Others != null && i.Others != "")
+            );
+
+            return query;
+        }
+
+        private IQueryable<Request> ApplyStatusFilter(IQueryable<Request> query, int[] statuses)
+        {
+            if (query.Count() == 0)
+            {
+                return query;
+            }
+
+            query = query.Where(i => statuses.Contains(i.Status.Id));
+            return query;
+        }
+
+        private IQueryable<Request> ApplyRequestDateFilter(IQueryable<Request> query, int[] requestDates)
+        {
+            if (requestDates == null || requestDates.Length == 0)
+            {
+                return query;
+            }
+
+            var now = DateTime.Now;
+            var today = now.Date;
+
+            var weekStart = GeneralUtilities.GetStartOfWeek(today, DayOfWeek.Monday); // or Sunday
+            var nextWeekStart = weekStart.AddDays(7);
+
+            var includeToday = requestDates.Contains(1);
+            var includeWeek = requestDates.Contains(2);
+            var includeMonth = requestDates.Contains(3);
+            var includeYear = requestDates.Contains(4);
+
+            query = query.Where(q =>
+                (includeToday && (q.DateRequest.HasValue && DbFunctions.TruncateTime(q.DateRequest.Value) == DbFunctions.TruncateTime(today))) ||
+                (includeWeek && (q.DateRequest.HasValue && q.DateRequest.Value >= weekStart && q.DateRequest.Value < nextWeekStart)) ||
+                (includeMonth && (q.DateRequest.HasValue && q.DateRequest.Value.Year == now.Year && q.DateRequest.Value.Month == now.Month)) ||
+                (includeYear && (q.DateRequest.HasValue && q.DateRequest.Value.Year == now.Year))
+            );
+
+            return query;
+        }
+
+        private IQueryable<Request> ApplySearchFilter(IQueryable<Request> query, string searchValue)
+        {
+            if (string.IsNullOrEmpty(searchValue))
+            {
+                return query;
+            }
+
+            return query.Where(t =>
+                t.ReferenceCode.Contains(searchValue) ||
+                t.Client.FirstName.Contains(searchValue) ||
+                t.Client.LastName.Contains(searchValue) ||
+                t.Client.MiddleName.Contains(searchValue) ||
+                t.Client.ExtensionName.Contains(searchValue) ||
+                t.Client.Email.Contains(searchValue) ||
+                t.Client.ContactNumber.Contains(searchValue) ||
+                t.Client.Office.Contains(searchValue) ||
+                t.Type.Name.Contains(searchValue) ||
+                t.Status.Name.Contains(searchValue) ||
+                t.Others.Contains(searchValue)
+            );
+        }
+
+        private IQueryable<Request> ApplySorting(IQueryable<Request> query, int sortColumn, string sortDirection)
+        {
+            if (string.IsNullOrEmpty(sortDirection))
+            {
+                return query.OrderByDescending(t => t.DateRequest);
+            }
+            switch (sortColumn)
+            {
+                case 1: // Reference Code
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.ReferenceCode)
+                        : query.OrderByDescending(t => t.ReferenceCode);
+                    break;
+                case 2: // Client Name
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.Client.LastName)
+                        : query.OrderByDescending(t => t.Client.LastName);
+                    break;
+                case 3: // Service Type
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.Type.Name)
+                        : query.OrderByDescending(t => t.Type.Name);
+                    break;
+                case 4: // Status
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.Status.Name)
+                        : query.OrderByDescending(t => t.Status.Name);
+                    break;
+                case 6: // Date Requested
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(t => t.DateRequest)
+                        : query.OrderByDescending(t => t.DateRequest);
+                    break;
+                default:
+                    query = query.OrderByDescending(t => t.DateRequest);
+                    break;
+            }
+            return query;
         }
 
         [Authorize2]
@@ -1093,8 +1533,9 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
         {
             try
             {
-                if (severityId < (int)RequestSeverityEnum.LOW ||
-                    severityId > (int)RequestSeverityEnum.CRITICAL)
+                if (severityId != 0 &&
+                    (severityId < (int)RequestSeverityEnum.LOW ||
+                    severityId > (int)RequestSeverityEnum.CRITICAL))
                 {
                     throw new Exception("Invalid severity level.");
                 }
@@ -1126,7 +1567,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 }
 
                 var currentSeverityId = technicalServiceRequest.SeverityId;
-                if (severityId != currentSeverityId)
+                if (severityId == 0 || severityId != currentSeverityId)
                 {
                     if (technicalServiceRequest.StatusId.HasValue &&
                         technicalServiceRequest.StatusId.Value == (int)RequestStatusEnum.CANCELLED ||
@@ -1135,13 +1576,13 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         throw new Exception("You cannot update severity when the status is already cancelled / closed.");
                     }
 
-                    technicalServiceRequest.SeverityId = severityId;
+                    technicalServiceRequest.SeverityId = severityId != 0 ? severityId : (int?)null;
                     _db.Entry(technicalServiceRequest).State = EntityState.Modified;
 
                     // Notify all connected clients about the updated severity
                     RequestHub.RefreshRequestSeverity(
                         technicalServiceRequest.Id,
-                        technicalServiceRequest.Severity.Name
+                        technicalServiceRequest.Severity?.Name ?? "Not Applicable"
                     );
 
                     // Notify client about the updated severity
@@ -1151,8 +1592,10 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                         RecipientId = technicalServiceRequest.ClientId,
                         Title = "Severity Updated: " + technicalServiceRequest.ReferenceCode,
                         Message = notificationService.BuildRecipientMessageFromRequestSeverity(
-                                severityId, technicalServiceRequest.ReferenceCode, currentSeverityId
-                            ),
+                                severityId,
+                                technicalServiceRequest.ReferenceCode,
+                                currentSeverityId
+                        ),
                         IsRead = false,
                         CreatedAt = DateTime.Now,
                     });
@@ -1357,400 +1800,6 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                     Message = ex.Message
                 }, JsonRequestBehavior.AllowGet);
             }
-        }
-
-        #endregion
-
-        #region Helpers
-
-        /**
-         * Generate Reference Code in the format "YYYY-XXXXXX" where YYYY is the current year
-         * and XXXXXX is a sequential number starting from 000001 for each year
-         */
-        private string GenerateReferenceCode()
-        {
-            string currentYear = DateTime.Now.Year.ToString();
-
-            // Get the last code for the current year
-            var lastCode = _db.Requests
-                .Where(r => r.ReferenceCode.StartsWith(currentYear))
-                .OrderByDescending(r => r.ReferenceCode)
-                .Select(r => (string)r.ReferenceCode)
-                .FirstOrDefault();
-
-            int nextNumber = 1; // default if no records yet
-
-            if (!string.IsNullOrEmpty(lastCode))
-            {
-                // Extract the numeric part after "YYYY-"
-                string numericPart = lastCode.Split('-')[1];
-                nextNumber = int.Parse(numericPart) + 1;
-            }
-
-            // Format: 2026-000001
-            return $"{currentYear}-{nextNumber:D6}";
-        }
-
-        public int? GetAvailableTechnician()
-        {
-            var activeStatusIds = RequestStatusEnum.GetActiveStatusIds();
-            var scheduledControlProcessRequestIds = RequestTypeEnum.GetScheduledServiceIds();
-            var nonAssistedRequestIds = RequestTypeEnum.GetNonAssistedServiceIds();
-
-            var today = DateTime.Now.Date;
-
-            // Build a set of technicians currently busy with active requests
-            var busyTechnicianIds = _db.Requests
-                .Where(r =>
-                    // Check only active requests
-                    r.StatusId.HasValue &&
-                    activeStatusIds.Contains(r.StatusId.Value) &&
-                    // Check only assisted service requests
-                    r.TypeId.HasValue &&
-                    !nonAssistedRequestIds.Contains(r.TypeId.Value) &&
-                    (
-                        // Busy now
-                        !scheduledControlProcessRequestIds.Contains(r.TypeId.Value)
-                        ||
-                        // Busy only on scheduled day
-                        (r.ScheduledControlProcessDetail != null &&
-                         r.ScheduledControlProcessDetail.ScheduledDate.HasValue &&
-                         DbFunctions.TruncateTime(r.ScheduledControlProcessDetail.ScheduledDate.Value) == DbFunctions.TruncateTime(today))
-                    )
-                )
-                .Select(r => r.Histories
-                    .OrderByDescending(h => h.UpdatedAt)
-                    .Select(h => h.ActionTakenById)
-                    .FirstOrDefault())
-                .Where(id => id.HasValue)
-                .Select(id => id.Value)
-                .Distinct()
-                .ToList();
-
-            // Pick the least recently assigned, then by Id.
-            var availableTechnicianId = _db.AppUsers
-               .Where(r =>
-                   r.IsActive &&
-                   r.RoleId == AppUserRoleEnum.IT)
-               .Where(r => !r.ITAvailabilities.Any(a =>
-                   DbFunctions.TruncateTime(a.BlockDate) == today))
-               .Where(r => !busyTechnicianIds.Contains(r.Id))
-               .Select(r => new
-               {
-                   r.Id,
-                   LastAssignedAt = _db.RequestHistories
-                       .Where(h => h.ActionTakenById == r.Id)
-                       .Select(h => (DateTime?)h.UpdatedAt)
-                       .Max()
-               })
-               .OrderBy(r => r.LastAssignedAt ?? DateTime.MinValue)
-               .ThenBy(r => r.Id)
-               .Select(r => (int?)r.Id)
-               .FirstOrDefault();
-
-            return availableTechnicianId;
-        }
-
-        public int? GetAvailableTechnicianOnSchedule(DateTime? scheduleDate, TimeSpan? startTime, TimeSpan? endTime)
-        {
-            if (scheduleDate == null || startTime == null || endTime == null)
-            {
-                throw new Exception("Schedule Date, Start Time, and End Time must be provided.");
-            }
-
-            var itAccountTypeName = AppUserRoleEnum.DisplayName(AppUserRoleEnum.IT);
-
-            // Requests in these statuses are still actively consuming a technician
-            var activeStatusIds = RequestStatusEnum.GetActiveStatusIds();
-            var scheduledControlProcessRequestIds = RequestTypeEnum.GetScheduledServiceIds();
-            var nonAssistedRequestIds = RequestTypeEnum.GetNonAssistedServiceIds();
-
-            // Build a set of technicians currently busy with active requests
-            var busyTechnicianIds = _db.Requests
-                .Where(r =>
-                    // Check only active requests
-                    r.StatusId.HasValue &&
-                    activeStatusIds.Contains(r.StatusId.Value) &&
-                    // Check only scheduled control process requests
-                    r.TypeId.HasValue &&
-                    !nonAssistedRequestIds.Contains(r.TypeId.Value) &&
-                    scheduledControlProcessRequestIds.Contains(r.TypeId.Value) &&
-                    // Check if the request is scheduled on the same date as the new request
-                    r.ScheduledControlProcessDetail != null &&
-                    DbFunctions.TruncateTime(r.ScheduledControlProcessDetail.ScheduledDate) == DbFunctions.TruncateTime(scheduleDate) &&
-                    // Check if the scheduled time is overlapping with the new request's schedule
-                    r.ScheduledControlProcessDetail.ScheduledStartTime.HasValue &&
-                    r.ScheduledControlProcessDetail.ScheduledEndTime.HasValue &&
-                    startTime.HasValue &&
-                    endTime.HasValue &&
-                    (
-                        (startTime >= r.ScheduledControlProcessDetail.ScheduledStartTime &&
-                         startTime < r.ScheduledControlProcessDetail.ScheduledEndTime) ||
-                        (endTime > r.ScheduledControlProcessDetail.ScheduledStartTime &&
-                         endTime <= r.ScheduledControlProcessDetail.ScheduledEndTime) ||
-                        (startTime <= r.ScheduledControlProcessDetail.ScheduledStartTime &&
-                         endTime >= r.ScheduledControlProcessDetail.ScheduledEndTime)
-                    )
-                )
-                .Select(r => r.Histories
-                    .OrderByDescending(h => h.UpdatedAt)
-                    .Select(h => h.ActionTakenById)
-                    .FirstOrDefault())
-                .Where(id => id.HasValue)
-                .Select(id => id.Value)
-                .Distinct()
-                .ToList();
-
-
-            // Pick the least recently assigned (fairness), then by Id.
-            var availableTechnicianId = _db.AppUsers
-                .Where(r =>
-                    r.IsActive &&
-                    r.RoleId == AppUserRoleEnum.IT
-                )
-                .Where(r => !r.ITAvailabilities.Any(a =>
-                    DbFunctions.TruncateTime(a.BlockDate) == DbFunctions.TruncateTime(scheduleDate)))
-                .Where(r => !busyTechnicianIds.Contains(r.Id))
-                .Select(r => new
-                {
-                    r.Id,
-                    LastAssignedAt = _db.RequestHistories
-                        .Where(h => h.ActionTakenById == r.Id)
-                        .Select(h => (DateTime?)h.UpdatedAt)
-                        .Max()
-                })
-                .OrderBy(r => r.LastAssignedAt ?? DateTime.MinValue)
-                .ThenBy(r => r.Id)
-                .Select(r => (int?)r.Id)
-                .FirstOrDefault();
-
-            return availableTechnicianId;
-        }
-
-        private void CreateEquipmentRepairTroubleshootingRequest(
-            ref Request technicalServiceRequest, 
-            ref bool isQueued, 
-            out Equipment updatedEquipment)
-        {
-            updatedEquipment = null;
-
-            int? availableTechnicianId = GetAvailableTechnician();
-            if (availableTechnicianId.HasValue)
-            {
-                // If there is available technician, create a new history record
-                technicalServiceRequest.Histories = new List<RequestHistory>
-                {
-                    new RequestHistory
-                    {
-                        ActionTakenById = availableTechnicianId,
-                        StatusId = (int)RequestStatusEnum.ONGOING,
-                        DateAction = DateTime.Now,
-                        UpdatedAt = DateTime.Now
-                    }
-                };
-                technicalServiceRequest.StatusId =
-                    (int)RequestStatusEnum.ONGOING;
-            }
-            else
-            {
-                isQueued = true;
-                technicalServiceRequest.StatusId = (int)RequestStatusEnum.PENDING;
-            }
-
-            /**
-            * If equipment details are provided, try to find the equipment  
-            * in the database and associate it with the request. 
-            */
-            var serviceType = technicalServiceRequest.TypeId.HasValue
-                ? technicalServiceRequest.TypeId.Value
-                : 0;
-            if (serviceType == (int)RequestTypeEnum.EQUIPMENT_REPAIR_TROUBLESHOOTING)
-            {
-                var equipmentDetails = technicalServiceRequest.Equipment;
-                if (equipmentDetails != null && !string.IsNullOrWhiteSpace(equipmentDetails.AssetTag))
-                {
-                    var equipmentService = new EquipmentService();
-
-                    // Normalize and search for existing equipment by Asset Tag
-                    var normalizedAssetTag = equipmentService.NormalizeAssetTag(equipmentDetails.AssetTag);
-                    equipmentDetails.AssetTag = normalizedAssetTag;
-
-                    var existingEquipment = equipmentService.GetEquipmentByAssetTag(normalizedAssetTag);
-                    if (existingEquipment != null)
-                    {
-                        // Check if equipment is active
-                        var activeEquipmentIds = EquipmentStatusEnum.GetActiveIds();
-                        var isActive =
-                            existingEquipment.StatusId.HasValue &&
-                            activeEquipmentIds.Contains(existingEquipment.StatusId.Value);
-                        if (!isActive)
-                        {
-                            throw new Exception("You cannot select an inactive equipment.");
-                        }
-
-                        // Check if equipment is already under repair
-                        var isUnderRepair = existingEquipment.StatusId == (int)EquipmentStatusEnum.UNDER_REPAIR;
-                        if (isUnderRepair)
-                        {
-                            throw new Exception("Selected equipment is currently under repair.");
-                        }
-
-                        existingEquipment.StatusId = (int)EquipmentStatusEnum.UNDER_REPAIR;
-                        existingEquipment.RepairCount++;
-                        updatedEquipment = existingEquipment;
-
-                        // Associate existing equipment with the request
-                        technicalServiceRequest.EquipmentId = existingEquipment.Id;
-                        technicalServiceRequest.Equipment = null; // Set to null to avoid creating a new record
-
-                        _db.Entry(existingEquipment).State = EntityState.Modified;
-                    }
-                    else
-                    {
-                        // New equipment will be created
-                        equipmentDetails.Model = equipmentDetails.Model.Trim().ToUpperInvariant();
-                        equipmentDetails.LocationId = null;
-                        equipmentDetails.StatusId = (int)EquipmentStatusEnum.UNDER_REPAIR;
-                        equipmentDetails.RepairCount = 1;
-                        equipmentDetails.CreatedById = GetAppUserSession()?.Id;
-                        equipmentDetails.CreatedAt = DateTime.UtcNow;
-                        equipmentDetails.UpdatedAt = DateTime.UtcNow;
-
-                        _db.Equipments.Add(equipmentDetails);
-                    }
-                }
-                else
-                {
-                    // No equipment details provided for repair request
-                    technicalServiceRequest.EquipmentId = null;
-                    technicalServiceRequest.Equipment = null;
-                }
-            }
-            else
-            {
-                // Service type is not Equipment Repair/Troubleshooting, invalidate equipment
-                technicalServiceRequest.EquipmentId = null;
-                technicalServiceRequest.Equipment = null;
-            }
-
-            // Invalidate schedule fields
-            technicalServiceRequest.ScheduledControlProcessDetailId = null;
-            technicalServiceRequest.ScheduledControlProcessDetail = null;
-        }
-
-        private void CreateScheduleControlProcessRequest(ref Request technicalServiceRequest)
-        {
-            var scheduledControlProcessDetail = technicalServiceRequest.ScheduledControlProcessDetail;
-            var scheduledDate = scheduledControlProcessDetail.ScheduledDate;
-            if (!scheduledDate.HasValue)
-            {
-                throw new Exception("Schedule is not defined.");
-            }
-
-            var serviceType = technicalServiceRequest.TypeId;
-            if (!serviceType.HasValue)
-            {
-                throw new Exception("Please select a valid service type.");
-            }
-
-            var newScheduledDate = scheduledControlProcessDetail.ScheduledDate;
-            var newStartTime = scheduledControlProcessDetail.ScheduledStartTime;
-            var newEndTime = scheduledControlProcessDetail.ScheduledEndTime;
-            var inactiveStatusIds = new int[]
-            {
-                (int)RequestStatusEnum.RESOLVED,
-                (int)RequestStatusEnum.CANCELLED,
-                (int)RequestStatusEnum.CLOSED
-            };
-
-            // Get all schedules on the same day
-            var sameDaySchedules = _db.Requests
-                .Where(i =>
-                    DbFunctions.TruncateTime(i.ScheduledControlProcessDetail.ScheduledDate) == DbFunctions.TruncateTime(newScheduledDate) &&
-                    i.StatusId.HasValue &&
-                    !inactiveStatusIds.Contains(i.StatusId.Value)
-                )
-                .ToList();
-
-            // Check whether the schedule is not conflictiing with other requests
-            var isConflicting = sameDaySchedules.Any(i =>
-            (newStartTime >= i.ScheduledControlProcessDetail.ScheduledStartTime && newStartTime < i.ScheduledControlProcessDetail.ScheduledEndTime) ||
-            (newEndTime > i.ScheduledControlProcessDetail.ScheduledStartTime && newEndTime <= i.ScheduledControlProcessDetail.ScheduledEndTime) ||
-            (newStartTime <= i.ScheduledControlProcessDetail.ScheduledStartTime && newEndTime >= i.ScheduledControlProcessDetail.ScheduledEndTime)
-        );
-            if (isConflicting == true)
-            {
-                throw new Exception("Selected Date and Time is already reserved. Please select another schedule.");
-            }
-
-            // Check for limits per day
-            switch (serviceType)
-            {
-                case (int)RequestTypeEnum.ZOOM_WEBEX_LINK:
-                    if (sameDaySchedules.Count(i =>
-                        i.TypeId == serviceType &&
-                        i.StatusId == (int)RequestStatusEnum.PENDING) >= RequestScheduleLimitEnum.ZOOM_WEBEX_LINK)
-                    {
-                        throw new Exception("The maximum number of requests for Zoom/Webex Link on the selected date has been reached. Please select another schedule.");
-                    }
-                    break;
-                case (int)RequestTypeEnum.LIVESTREAM_SETUP:
-                    if (sameDaySchedules.Count(i =>
-                        i.TypeId == serviceType &&
-                        i.StatusId == (int)RequestStatusEnum.PENDING) >=
-                        RequestScheduleLimitEnum.LIVESTREAM_SETUP)
-                    {
-                        throw new Exception("The maximum number of requests for Livestream Setup on the selected date has been reached. Please select another schedule.");
-                    }
-                    break;
-                case (int)RequestTypeEnum.AUDIO_VISUAL_SETUP:
-                    if (sameDaySchedules.Count(i =>
-                        i.TypeId == serviceType &&
-                        i.StatusId == (int)RequestStatusEnum.PENDING) >=
-                        RequestScheduleLimitEnum.AUDIO_VISUAL_SETUP)
-                    {
-                        throw new Exception("The maximum number of requests for Audio Visual Setup on the selected date has been reached. Please select another schedule.");
-                    }
-                    break;
-            }
-
-            // If schedule is valid, assign to technician and create history record
-            var assignedTechnician = GetAvailableTechnicianOnSchedule(newScheduledDate, newStartTime, newEndTime);
-            if (!assignedTechnician.HasValue)
-            {
-                throw new Exception("No available technicians on the selected schedule. Please select another schedule.");
-            }
-
-            technicalServiceRequest.Histories = new List<RequestHistory>
-            {
-               // Create a history record for the assigned technician with a status of "Pending" since the action is not yet taken
-                new RequestHistory
-                {
-                    ActionTakenById = assignedTechnician,
-                    ActionTaken = "",
-                    DateAction = DateTime.Now,
-                    UpdatedAt = DateTime.Now,
-                    StatusId = (int)RequestStatusEnum.PENDING
-                }
-            };
-            technicalServiceRequest.StatusId = (int)RequestStatusEnum.PENDING;
-
-            // Invalidate equipment fields
-            technicalServiceRequest.EquipmentId = null;
-            technicalServiceRequest.Equipment = null;
-        }
-
-        private void CreateNonAssistedRequest(ref Request technicalServiceRequest)
-        {
-            // Assign an automatic status of "Ongoing" 
-            technicalServiceRequest.StatusId = (int)RequestStatusEnum.ONGOING;
-
-            // Invalidate equipment fields
-            technicalServiceRequest.EquipmentId = null;
-            technicalServiceRequest.Equipment = null;
-            // Invalidate schedule fields
-            technicalServiceRequest.ScheduledControlProcessDetailId = null;
-            technicalServiceRequest.ScheduledControlProcessDetail = null;
         }
 
         #endregion

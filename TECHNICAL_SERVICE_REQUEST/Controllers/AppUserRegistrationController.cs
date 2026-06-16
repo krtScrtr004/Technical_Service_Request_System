@@ -210,77 +210,31 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 var sortColumn = Request["order[0][column]"];
                 var sortDirection = Request["order[0][dir]"];
 
-                var statusFilter = Request["statusFilter"];
-                var requestDateFilter = Request["requestDateFilter"];
+                int[] statusFilters = !string.IsNullOrEmpty(Request["statusFilters"])
+                    ? Request["statusFilters"]
+                        .Split(',')
+                        .Select(int.Parse)
+                        .ToArray()
+                    : new int[] {};
+                int[] requestDateFilters = !string.IsNullOrEmpty(Request["requestDateFilters"])
+                    ? Request["requestDateFilters"]
+                        .Split(',')
+                        .Select(int.Parse)
+                        .ToArray()
+                    : new int[] { };
 
                 var query = _db.AppUserRegistrations.AsQueryable();
 
                 // Filter by status
-                if (!string.IsNullOrEmpty(statusFilter) &&
-                    int.TryParse(statusFilter, out var statusIntValue) &&
-                    statusIntValue > 0)
+                if (statusFilters.Length > 0 && statusFilters[0] > 0)
                 {
-                    switch (statusIntValue)
-                    {
-                        // Pending
-                        case 1:
-                            query = query.Where(i => !i.IsApproved && !i.IsDenied);
-                            break;
-
-                        // Approved
-                        case 2:
-                            query = query.Where(i => i.IsApproved);
-                            break;
-
-                        // Declined
-                        case 3:
-                            query = query.Where(i => i.IsDenied);
-                            break;
-                    }
+                    query = this.ApplyStatusFilter(query, statusFilters);
                 }
 
                 // Filter by request date
-                if (!string.IsNullOrEmpty(requestDateFilter) &&
-                int.TryParse(requestDateFilter, out var requestDateIntValue) &&
-                requestDateIntValue > 0)
+                if (requestDateFilters.Length > 0 && requestDateFilters[0] > 0)
                 {
-                    var now = DateTime.Now;
-                    var today = now.Date;
-
-                    switch (requestDateIntValue)
-                    {
-                        case 1: // Today
-                            query = query.Where(i =>
-                                i.RequestDate.HasValue &&
-                                DbFunctions.TruncateTime(i.RequestDate.Value) == DbFunctions.TruncateTime(today)
-                            );
-                            break;
-
-                        case 2: // This Week
-                            var weekStart = GeneralUtilities.GetStartOfWeek(today, DayOfWeek.Monday); // or Sunday
-                            var nextWeekStart = weekStart.AddDays(7);
-
-                            query = query.Where(i =>
-                                i.RequestDate.HasValue &&
-                                i.RequestDate.Value >= weekStart &&
-                                i.RequestDate.Value < nextWeekStart);
-                            break;
-
-
-                        case 3: // This Month
-                            query = query.Where(i =>
-                                i.RequestDate.HasValue &&
-                                i.RequestDate.Value.Year == now.Year &&
-                                i.RequestDate.Value.Month == now.Month);
-                            break;
-
-                        case 4: // This Year
-                            query = query.Where(i =>
-                                i.RequestDate.HasValue &&
-                                i.RequestDate.Value.Year == now.Year);
-                            break;
-
-                    }
+                    query = this.ApplyRequestDateFilter(query, requestDateFilters);
                 }
 
                 var recordsTotal = query.Count();
@@ -300,28 +254,7 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
                 // Apply sorting
                 if (!string.IsNullOrEmpty(sortColumn) && !string.IsNullOrEmpty(sortDirection))
                 {
-                    int columnIndex = int.Parse(sortColumn);
-                    switch (columnIndex)
-                    {
-                        case 1:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.LastName)
-                                : query.OrderByDescending(i => i.LastName);
-                            break;
-                        case 2:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.Email)
-                                : query.OrderByDescending(i => i.Email);
-                            break;
-                        case 3:
-                            query = sortDirection == "asc"
-                                ? query.OrderBy(i => i.RequestDate)
-                                : query.OrderByDescending(i => i.RequestDate);
-                            break;
-                        default:
-                            query = query.OrderByDescending(i => i.RequestDate); // Default sorting
-                            break;
-                    }
+                    query = this.ApplySorting(query, sortColumn, sortDirection);
                 }
                 else
                 {
@@ -365,6 +298,83 @@ namespace TECHNICAL_SERVICE_REQUEST.Controllers
             }
         }
 
+        private IQueryable<AppUserRegistration> ApplyStatusFilter(IQueryable<AppUserRegistration> query, int[] statuses)
+        {
+            if (statuses == null || statuses.Length == 0)
+            {
+                return query;
+            }
+
+            var includePending = statuses.Contains(1);
+            var includeApproved = statuses.Contains(2);
+            var includeDeclined = statuses.Contains(3);
+
+            // Build OR predicate so any selected status is included
+            query = query.Where(i =>
+                (includePending && !i.IsApproved && !i.IsDenied) ||
+                (includeApproved && i.IsApproved) ||
+                (includeDeclined && i.IsDenied)
+            );
+
+            return query;
+        }
+
+        private IQueryable<AppUserRegistration> ApplyRequestDateFilter(IQueryable<AppUserRegistration> query, int[] requestDates)
+        {
+            if (requestDates == null || requestDates.Length == 0)
+            {
+                return query;
+            }
+
+            var now = DateTime.Now;
+            var today = now.Date;
+
+            var weekStart = GeneralUtilities.GetStartOfWeek(today, DayOfWeek.Monday); // or Sunday
+            var nextWeekStart = weekStart.AddDays(7);
+
+            var includeToday = requestDates.Contains(1);
+            var includeWeek = requestDates.Contains(2);
+            var includeMonth = requestDates.Contains(3);
+            var includeYear = requestDates.Contains(4);
+
+            query = query.Where(q =>
+                (includeToday && (q.RequestDate.HasValue && DbFunctions.TruncateTime(q.RequestDate.Value) == DbFunctions.TruncateTime(today))) ||
+                (includeWeek && (q.RequestDate.HasValue && q.RequestDate.Value >= weekStart && q.RequestDate.Value < nextWeekStart)) ||
+                (includeMonth && (q.RequestDate.HasValue && q.RequestDate.Value.Year == now.Year && q.RequestDate.Value.Month == now.Month)) ||
+                (includeYear && (q.RequestDate.HasValue && q.RequestDate.Value.Year == now.Year))
+            );
+
+            return query;
+        }
+
+        private IQueryable<AppUserRegistration> ApplySorting(IQueryable<AppUserRegistration> query, string sortColumn, string sortDirection)
+        {
+            int columnIndex = int.Parse(sortColumn);
+            switch (columnIndex)
+            {
+                case 1:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.LastName)
+                        : query.OrderByDescending(i => i.LastName);
+                    break;
+                case 2:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.Email)
+                        : query.OrderByDescending(i => i.Email);
+                    break;
+                case 3:
+                    query = sortDirection == "asc"
+                        ? query.OrderBy(i => i.RequestDate)
+                        : query.OrderByDescending(i => i.RequestDate);
+                    break;
+                default:
+                    query = query.OrderByDescending(i => i.RequestDate); // Default sorting
+                    break;
+                   
+            }
+
+            return query;
+        }
         #endregion
 
     }

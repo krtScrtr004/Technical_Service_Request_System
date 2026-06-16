@@ -1,4 +1,11 @@
 ﻿$(document).ready(function () {
+    let isLoading = false;
+
+    const selectedOwnershipFilters = new Set();
+    const selectedTypeFilters = new Set();
+    const selectedStatusFilters = new Set();
+    const selectedRequestDateFilters = new Set();
+
     $.fn.dataTable.ext.pager.numbers_length = 5;
 
     function buildRequestStatusLabel(status) {
@@ -29,7 +36,57 @@
         return `<span class="label ${labelClass}">${normalizedStatus || "N/A"}</span>`;
     }
 
-    var table = $("#technical_request_table").DataTable({
+    function bindFilterGroup(className, setName) {
+        $(`.${className} .entries-container`).on("click", ".filter-checkbox-entry", function () {
+            const checkbox = $(this).children("input");
+            if (isLoading || checkbox.length !== 1) {
+                if (checkbox.length === 1) {
+                    console.warn("Request is still ongoing");
+                    checkbox[0].prop("checked", false);
+                }
+                return;
+            }
+
+            isLoading = true;
+
+            try {
+                const val = checkbox.val();
+
+                if (checkbox.is(":checked")) {
+                    setName.add(val);
+                } else {
+                    setName.delete(val);
+                }
+
+                $table.ajax.reload();
+            }
+            finally {
+                isLoading = false;
+            }
+        });
+
+        $(`.${className} .clear-filter-button`).on("click", function () {
+            if (isLoading) {
+                return;
+            }
+
+            isLoading = true;
+
+            try {
+                setName.clear();
+                $table.ajax.reload();
+
+                $(`.${className} .filter-checkbox-entry`).each(function (idx, el) {
+                    $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+                });
+            }
+            finally {
+                isLoading = false;
+            }
+        });
+    }
+
+    var $table = $("#technical_request_table").DataTable({
         processing: true,
         serverSide: true,
         responsive: {
@@ -44,21 +101,22 @@
             type: 'GET',
             data: function (d) {
                 d.userId = userId,
-                d.typeFilter = $("#type_filter").val(),
-                d.statusFilter = $("#status_filter").val(),
-                d.dateRequestFilter = $("#date_request_filter").val()
+                    d.ownershipFilters = [...selectedOwnershipFilters].join(","),
+                    d.typeFilters = [...selectedTypeFilters].join(","),
+                    d.statusFilters = [...selectedStatusFilters].join(","),
+                    d.dateRequestFilters = [...selectedRequestDateFilters].join(",")
             },
             error: function (xhr, error, thrown) {
                 console.error('Error loading data:', error);
-            }   
+            }
         },
         columns: [
-              {
+            {
                 data: null,
                 name: "",
                 orderable: false,
                 className: "dtr-control all",
-                render: function(data, type, row) {
+                render: function (data, type, row) {
                     return "";
                 }
             },
@@ -69,7 +127,7 @@
             },
             {
                 data: null,
-                orderable: false,
+                name: "LastName",
                 className: "client-info",
                 render: function (data, type, row) {
                     var fullName = row.FirstName + ' ';
@@ -81,16 +139,7 @@
                         fullName += ' ' + row.ExtensionName
                     }
 
-                    return `<div class="flex-col">
-                                <section><strong>${fullName}</strong></section>
-                                <section class="client-sub-info flex-row">
-                                    <p class="contact-info single-line-ellipsis" title="${row.Email}">${row.Email}</p>
-                                    <span class="separator">|</span>
-                                    <p class="contact-info single-line-ellipsis" title="${row.ContactNumber}">${row.ContactNumber}</p>
-                                    <span class="separator">|</span>
-                                    <p class="single-line-ellipsis" title="${row.Office}">${row.Office}</p>
-                                </section>
-                            </div>`;
+                    return fullName;
                 }
             },
             {
@@ -98,7 +147,7 @@
                 orderable: false,
                 className: "wrap-text",
                 render: function (data, type, row) {
-                    return row.Type!== null
+                    return row.Type !== null
                         ? row.Type
                         : row.Others;
                 }
@@ -137,7 +186,7 @@
         ],
         columnDefs: [
             { responsivePriority: 1, targets: [1, 2, 3] },
-            { responsivePriority: 100, targets: [4, 5, 6] }
+            { responsivePriority: 500, targets: [4, 5, 6] }
         ],
         order: [[5, 'desc']], // Sort by date requested descending
         pageLength: 10,
@@ -146,24 +195,17 @@
         searching: true
     });
 
-    $("#type_filter").on("change", function () {
-        table.ajax.reload();
-    });
-
-    $("#status_filter").on("change", function () {
-        table.ajax.reload(null, false);
-    });
-
-    $("#date_request_filter").on("change", function () {
-        table.ajax.reload(null, false);
-    });
+    bindFilterGroup("ownership-filter-group", selectedOwnershipFilters);
+    bindFilterGroup("type-filter-group", selectedTypeFilters);
+    bindFilterGroup("status-filter-group", selectedStatusFilters);
+    bindFilterGroup("request-date-filter-group", selectedRequestDateFilters);
 
     // Setup SignalR connection
     var hub = $.connection.requestHub;
 
     // Listen for new request notifications
     hub.client.refreshRequestList = function () {
-        table.ajax.reload(null, false); // false keeps current page
+        $table.ajax.reload(null, false); // false keeps current page
     };
 
     // Start the SignalR connection

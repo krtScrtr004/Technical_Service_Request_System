@@ -9,6 +9,7 @@
     padding: 30px;
     border-radius: 8px;
     min-height: 750px;
+    padding: var(--space);
 }
 
 .registration-create-logo {
@@ -36,6 +37,7 @@
 }
 
 .control-label {
+    min-width: 18ch;
     text-align: right;
     padding-top: 7px;
     font-weight: 500;
@@ -107,6 +109,7 @@
         display: block;
         width: 100%;
         margin-bottom: 4px;
+        padding-left: 0;
     }
 
     .registration-create-row .registration-create-input-wrap {

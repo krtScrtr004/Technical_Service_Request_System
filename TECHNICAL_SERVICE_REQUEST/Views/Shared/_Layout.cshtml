@@ -24,14 +24,14 @@
         @Html.Action("Header", "Layout");
     }
 
-    <main>
+    <main class="app-main-scroll">
         @RenderBody()
-    </main>
 
-    <footer class="container body-content">
-        <hr class="bg-default" />
-        <p>&copy; @DateTime.Now.Year - Technical Service Request System</p>
-    </footer>
+        <footer class="container body-content">
+            <hr/>
+            <p>&copy; @DateTime.Now.Year - Technical Service Request System</p>
+        </footer>
+    </main>
 
     @* jQuery and Bootstrap JS *@
     @Scripts.Render("~/bundles/jquery")

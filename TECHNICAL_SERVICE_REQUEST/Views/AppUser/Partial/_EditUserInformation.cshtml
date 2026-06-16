@@ -1,0 +1,247 @@
+﻿@model TECHNICAL_SERVICE_REQUEST.Models.AppUserEditViewModel
+@using TECHNICAL_SERVICE_REQUEST.Core
+@using TECHNICAL_SERVICE_REQUEST.Enumerables
+@using TECHNICAL_SERVICE_REQUEST.Utilities;
+
+@{
+    ViewBag.Title = "Edit";
+
+    var currentUser = ViewBag.CurrentUser as AppUserSession;
+    var isAdmin = AppUserRoleEnum.IsAdmin(currentUser.RoleId);
+
+    var id = Model.Id.ToString();
+    var firstName = Model.FirstName;
+    var middleName = Model.MiddleName;
+    var lastName = Model.LastName;
+    var extensionName = Model.ExtensionName;
+    var email = Model.Email;
+    var contactNumber = Model.ContactNumber;
+    var office = Model.Office;
+    var position = Model.Position;
+    var expiryDate = Model.ExpiryDate.HasValue
+        ? Model.ExpiryDate.Value.ToString("yyyy-MM-dd")
+        : "";
+
+    var fullName = GeneralUtilities.CreateFullName(
+        firstName,
+        lastName,
+        middleName,
+        extensionName
+    );
+}
+
+<section id="edit_user_information_modal" class="modal fade" role="dialog">
+    <section class="modal-dialog">
+
+        @* Modal content *@
+        <section class="modal-content">
+
+            @* Header *@
+            <section class="modal-header bg-primary">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+
+                <h4 class="modal-title text-light">
+                    <i class="glyphicon glyphicon-list-alt text-light"></i>
+                    @fullName's Information
+                </h4>
+            </section>
+
+            @using (Html.BeginForm(
+                "Edit",
+                "User",
+                new { id = id },
+                FormMethod.Post
+            ))
+            {
+                @Html.AntiForgeryToken();
+
+                <section class="modal-body">
+                    <fieldset class="name-grid grid">
+                        @* First Name *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.FirstName)
+                            @Html.EditorFor(model => model.FirstName, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control text-uppercase",
+                                    value = firstName,
+                                    required = "required"
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.FirstName)
+                        </div>
+
+                        @* Middle Name *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.MiddleName)
+                            @Html.EditorFor(model => model.MiddleName, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control text-uppercase",
+                                    value = middleName
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.MiddleName)
+                        </div>
+
+                        @* Last Name *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.LastName)
+                            @Html.EditorFor(model => model.LastName, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control text-uppercase",
+                                    value = lastName,
+                                    required = "required"
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.LastName)
+                        </div>
+
+                        @* Extension Name *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.ExtensionName)
+                            @Html.EditorFor(model => model.ExtensionName, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control text-uppercase",
+                                    value = extensionName,
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.ExtensionName)
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="contact-information-grid grid">
+                        @* Email *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.Email)
+                            @Html.EditorFor(model => model.Email, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control",
+                                    value = email,
+                                    required = "required"
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.Email)
+                        </div>
+
+                        @* Contact Number *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.ContactNumber)
+                            @Html.EditorFor(model => model.ContactNumber, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control",
+                                    value = contactNumber,
+                                    required = "required"
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.ContactNumber)
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="work-information-grid grid">
+                        @* Posiotn *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.Position)
+                            @Html.EditorFor(model => model.Position, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control text-uppercase",
+                                    value = position,
+                                    required = "required"
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.Position)
+                        </div>
+
+                        @* Office *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.Office)
+                            @Html.EditorFor(model => model.Office, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control text-uppercase",
+                                    value = office,
+                                    required = "required"
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.Office)
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="other-information-grid grid">
+                        @* Password *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.Password)
+                            @Html.EditorFor(model => model.Password, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control",
+                                    value = firstName,
+                                    @placeholder = "Change password..."
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.Password)
+                        </div>
+
+                        @* Expiration *@
+                        <div class="form-group flex-1">
+                            @Html.LabelFor(model => model.ExpiryDate)
+                            @Html.TextBoxFor(model => model.ExpiryDate, !isAdmin
+                                ? (object)new { type = "date", @class = "form-control text-uppercase", value = expiryDate, required = "required", disabled = "disabled" }
+                                : (object)new { type = "date", @class = "form-control text-uppercase", value = expiryDate, required = "required" })
+                            @Html.ValidationMessageFor(model => model.ExpiryDate)
+                        </div>
+                    </fieldset>
+
+                    <div>
+                        @* Confirm Password *@
+                        <div class="form-group flex-1">
+                            <div>
+                                @Html.LabelFor(model => model.ConfirmPassword)
+                                @if (isAdmin)
+                                {
+                                    <span><em class="text-muted">(If admin, use your own password for confirmation)</em></span>
+                                }
+                            </div>
+
+                            @Html.EditorFor(model => model.ConfirmPassword, new
+                            {
+                                htmlAttributes = new
+                                {
+                                    @class = "form-control text-uppercase",
+                                    value = firstName,
+                                    @placeholder = "Confirm your password here...",
+                                    required = true
+                                }
+                            })
+                            @Html.ValidationMessageFor(model => model.ConfirmPassword)
+                        </div>
+                    </div>
+                </section>
+
+                <section class=" modal-footer text-right flex-row-reverse flex-child-center-h">
+                    <button type="submit" class="btn btn-m btn-primary bold-text">
+                        <i class="glyphicon glyphicon-floppy-disk"></i>
+                        Save
+                    </button>
+                </section>
+            }
+
+        </section>
+
+    </section>
+</section>
+

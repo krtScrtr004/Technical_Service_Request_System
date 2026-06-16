@@ -1,7 +1,15 @@
 ﻿@model TECHNICAL_SERVICE_REQUEST.Models.AppUserDetailsViewModel
+@using TECHNICAL_SERVICE_REQUEST.Models
 @using TECHNICAL_SERVICE_REQUEST.Enumerables
 @using TECHNICAL_SERVICE_REQUEST.Core
+@using TECHNICAL_SERVICE_REQUEST.Services
 @using TECHNICAL_SERVICE_REQUEST.Utilities
+
+@section Styles {
+    <link rel="stylesheet" href="~/Content/App/AppUser/Details.css" type="text/css" />
+    <link rel="stylesheet" href="~/Content/App/AppUser/Edit.css" type="text/css" />
+    <link rel="stylesheet" href="~/Content/App/ITAvailability/HistoryModal.css" type="text/css" />
+}
 
 @{
     ViewBag.Title = "Details";
@@ -27,15 +35,18 @@
     var office = !string.IsNullOrWhiteSpace(Model.User.Office)
         ? Model.User.Office
         : "N/A";
-    var position = !string.IsNullOrWhiteSpace(Model.User.Position) 
-        ? Model.User.Position 
+    var position = !string.IsNullOrWhiteSpace(Model.User.Position)
+        ? Model.User.Position
         : "N/A";
     var registrationDate = Model.Registration.RequestDate.HasValue
         ? Model.Registration.RequestDate.Value.ToString("MMMM dd, yyyy hh:mm tt")
         : "N/A";
-    var expiryDate = Model.User.ExpiryDate.HasValue
-        ? Model.User.ExpiryDate.Value.ToString("MMMM dd, yyyy hh:mm tt")
+    var registrationYear = Model.Registration.RequestDate.HasValue
+        ? Model.Registration.RequestDate.Value.ToString("yyyy")
         : "N/A";
+    var expiryDate = Model.User.ExpiryDate.HasValue
+? Model.User.ExpiryDate.Value.ToString("MMMM dd, yyyy hh:mm tt")
+: "N/A";
     var isUserIT = AppUserRoleEnum.IsIT(Model.User.RoleId);
     var userRoleName = Model.User.Role.Name;
 
@@ -44,7 +55,7 @@
         lastName,
         middleName != "N/A" ? middleName : null,
         extensionName != "N/A" ? middleName : null
-    );
+        );
 
     var initials = string.Join("", new[]
     {
@@ -73,163 +84,284 @@
         statusName = "DEACTIVATED";
     }
     var statusNameClass = statusName == "ACTIVE"
-        ? "status-chip-active"
+        ? "chip-info"
         : statusName == "DENIED"
-            ? "status-chip-danger"
-            : "status-chip-muted";
+            ? "chip-danger"
+            : "chip-muted";
 }
 
-@section Styles {
-    <link rel="stylesheet" href="~/Content/App/AppUser/Details.css" type="text/css" />
-}
+<section class="container user-details-page flex-row">
 
-<section class="center-child user-details-page">
-    <div class="panel panel-default content-panel bg-light">
+    <section>
+        <section class="overview-info-card panel relative">
+            @* Header *@
+            <section class="card-header flex-row-reverse">
+                <div class="user-id-chip light-text"># ID: @id</div>
+            </section>
 
-        @* Heading *@
-        <section class="panel-heading profile-header flex-row flex-space-between flex-child-center-h">
-            <div class="profile-main flex-row flex-child-center-h">
-                <div class="profile-avatar bold-text">@initials</div>
+            @* Avatar *@
+            <section class="profile-avatar-container absolute">
+                <div class="profile-avatar relative">@initials</div>
+            </section>
 
-                <div>
-                    <div class="profile-title-row flex-row flex-child-center-h flex-wrap">
-                        <h4 class="profile-name">@fullName</h4>
-                        <span class="user-id-chip light-text">ID: @id</span>
-                    </div>
+            @* Body *@
+            <section class="card-body center-child flex-col">
+                <h2 class="text-center">@fullName</h2>
 
-                    <span class="status-chip @statusNameClass">
+                <div class="center-child flex-col">
+                    <p class="position">@position</p>
+                    <p class="office">@office</p>
+                </div>
+
+                <div class="chips-container flex-row">
+                    <span class="status-chip chip @statusNameClass">
                         <span class="status-dot"></span>
                         @statusName
                     </span>
-                </div>
-            </div>
-        </section>
-
-        <section class="panel-body">
-
-            @* General Information *@
-            <section class="details-section">
-                <div class="section-header">
-                    <h4 class="text-primary">
-                        <i class="glyphicon glyphicon-user"></i>
-                        GENERAL INFORMATION
-                    </h4>
-                </div>
-
-                <div class="detail-grid detail-grid-3">
-                    <div class="detail-item">
-                        <p class="detail-label">FIRST NAME</p>
-                        <p class="detail-value">@firstName</p>
-                    </div>
-
-                    <div class="detail-item">
-                        <p class="detail-label">MIDDLE NAME</p>
-                        <p class="detail-value">@middleName</p>
-                    </div>
-
-                    <div class="detail-item">
-                        <p class="detail-label">LAST NAME</p>
-                        <p class="detail-value">@lastName</p>
-                    </div>
-
-                    <div class="detail-item">
-                        <p class="detail-label"><i class="glyphicon glyphicon-envelope"></i> EMAIL ADDRESS</p>
-                        <p class="detail-value">@email</p>
-                    </div>
-
-                    <div class="detail-item">
-                        <p class="detail-label"><i class="glyphicon glyphicon-earphone"></i> CONTACT NUMBER</p>
-                        <p class="detail-value">@contactNumber</p>
-                    </div>
-
-                    <div class="detail-item">
-                        <p class="detail-label">EXTENSION NAME</p>
-                        <p class="detail-value">@extensionName</p>
-                    </div>
-
-                    <div class="detail-item">
-                        <p class="detail-label">OFFICE</p>
-                        <p class="detail-value">@office</p>
-                    </div>
-
-                    <div class="detail-item">
-                        <p class="detail-label">POSITION</p>
-                        <p class="detail-value">@position</p>
-                    </div>
+                    <span class="role-chip chip chip-muted ">
+                        <i class="glyphicon glyphicon-tower"></i>
+                        @userRoleName
+                    </span>
                 </div>
             </section>
 
-            @* Privileges *@
-            <section class="details-section">
-                <div class="section-header">
-                    <h4 class="text-primary">
-                        <i class="glyphicon glyphicon-lock"></i>
-                        PRIVILEGES
-                    </h4>
-                </div>
-
-                <div class="privileges-wrap flex-row flex-wrap">
-                    <span class="privilege-pill bold-text">@userRoleName</span>
-                </div>
-            </section>
-
-            @* Registraiton Detail *@
-            <section class="details-section">
-                <div class="section-header">
-                    <h4 class="section-heading-title text-primary">
-                        <i class="glyphicon glyphicon-file"></i>
-                        REGISTRATION DETAILS
-                    </h4>
-                </div>
-
-                <div class="detail-grid detail-grid-2">
-                    <div class="detail-item">
-                        <p class="detail-label"><i class="glyphicon glyphicon-calendar"></i> REGISTRATION DATE</p>
-                        <p class="detail-value">
-                            @registrationDate
-                        </p>
-                    </div>
-
-                    <div class="detail-item">
-                        <p class="detail-label"><i class="glyphicon glyphicon-time"></i> EXPIRY DATE</p>
-                        <p class="detail-value">
-                            @expiryDate
-                        </p>
-                    </div>
-                </div>
-            </section>
-        </section>
-
-        @if (isAdmin || isIT)
-        {
-            <section class="panel-footer management-buttons-container">
-                <p class="text-primary options-label light-text bold-text">More Options</p>
-
-                <div class="buttons-container flex-row flex-child-end-v">
+            @if (isUserIT || isAdmin || !isCurrentUser)
+            {
+                <section class="card-footer center-child">
+                    @* Availability *@
                     @if (isUserIT)
                     {
-                        <a id="block_dates_button" href="@Url.Action("Manage", "ITAvailability", new { id = id })" class="btn btn-warning">
-                            <i class="glyphicon glyphicon-calendar"></i>
-                            @(isIT ? "MANAGE" : "") AVAILABILITY
-                        </a>
+                        if (isIT)
+                        {
+                            <a id="it_availability_button" href="@Url.Action("Manage", "ITAvailability", new { id = id })">
+                                <i class="glyphicon glyphicon-calendar"></i>
+                                Manage Unavailability
+                            </a>
+                        }
+                        else if (isAdmin)
+                        {
+                            Html.RenderPartial("~/Views/ITAvailability/Partial/_UnavailabilityHistoryModal.cshtml");
+                            <button type="button"
+                                    id="it_availability_button"
+                                    class="unset-button schedule-availability-toggle-button"
+                                    data-toggle="modal"
+                                    data-target="#schedule_unavailability_history_modal">
+                                <i class="glyphicon glyphicon-calendar"></i>
+                                See Unvailability History
+                            </button>
+                        }
                     }
 
-                    @if (isAdmin)
+
+                    @* Deactivate *@
+                    @if (isAdmin && !isCurrentUser)
                     {
-                        Html.RenderPartial("~/Views/AppUser/Partial/_ManagePrivilegeModal.cshtml", Model.User);
+                        Html.RenderPartial(
+                            "~/Views/AppUser/Partial/_DeactivateUser.cshtml",
+                            new AppUserDeactivationViewModel { User = Model.User }
+                        );
 
-                        <button id="manage_privilege_button" type="button" class="btn btn-info" data-toggle="modal" data-target="#manage_privilege_modal">
-                            <i class="glyphicon glyphicon-lock"></i>
-                            MANAGE PRIVILEGES
-                        </button>
-
-                        <a id="deactivate_user_button" href="@Url.Action("Deactivate", "AppUser", new { id = id })" class="btn btn-danger">
+                        <button id="deactivate_user_button"
+                                type="button"
+                                class="unset-button"
+                                data-toggle="modal"
+                                data-target="#deactivate_user_modal">
                             <i class="glyphicon glyphicon-ban-circle"></i>
-                            DEACTIVATE USER
-                        </a>
+                            Deactivate
+                        </button>
                     }
+                </section>
+            }
+        </section>
+    </section>
+
+    <section class="information-panel-container flex-col flex-1">
+        @* General Information *@
+        <section class="gerneral-information panel">
+            <section class="panel-heading flex-row flex-space-between flex-child-center-h">
+                <div class="section-heading">
+                    <i class="glyphicon glyphicon-user"></i>
+                    <div>
+                        <h3>GENERAL INFORMATION</h3>
+                        <p>Core Directory User Details</p>
+                    </div>
+                </div>
+                
+                @* Edit Profile *@
+                @if (isAdmin || isCurrentUser)
+                {
+                    Html.RenderPartial(
+                        "~/Views/AppUser/Partial/_EditUserInformation.cshtml",
+                        AppUserService.ToAppUserEditViewModel(Model.User)
+                    );
+
+                    <button id="edit_user_information_button"
+                            class="button btn"
+                            data-toggle="modal"
+                            data-target="#edit_user_information_modal">
+                        <i class="glyphicon glyphicon-pencil"></i>
+                        Edit
+                    </button>
+                }
+            </section>
+
+            <section class="panel-body">
+                @* Name *@
+                <section class="name-grid grid">
+                    <div class="value-pair">
+                        <p class="label text-uppercase">First Name</p>
+                        <h4 class="value text-uppercase">@firstName</h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Middle Name</p>
+                        <h4 class="value">@middleName</h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Last Name</p>
+                        <h4 class="value">@lastName</h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Extension Name</p>
+                        <h4 class="value">@extensionName</h4>
+                    </div>
+                </section>
+
+                @* Contact *@
+                <section class="contact-grid grid">
+                    <div class="value-pair">
+                        <i class="glyphicon glyphicon-envelope"></i>
+                        <div>
+                            <p class="label text-uppercase">Email</p>
+                            <h4 class="value">
+                                @email
+                            </h4>
+                        </div>
+                    </div>
+
+                    <div class="value-pair">
+                        <i class="glyphicon glyphicon-phone"></i>
+                        <div>
+                            <p class="label text-uppercase">Email</p>
+                            <h4 class="value">
+                                @contactNumber
+                            </h4>
+                        </div>
+                    </div>
+                </section>
+
+                @* Office / Position *@
+                <section class="office-grid grid">
+                    <div class="value-pair">
+                        <i class="glyphicon glyphicon-home"></i>
+                        <div>
+                            <p class="label text-uppercase">Office</p>
+                            <h4 class="value">
+                                @office
+                            </h4>
+                        </div>
+                    </div>
+
+                    <div class="value-pair">
+                        <i class="glyphicon glyphicon-credit-card"></i>
+                        <div>
+                            <p class="label text-uppercase">Position</p>
+                            <h4 class="value">
+                                @position
+                            </h4>
+                        </div>
+                    </div>
+                </section>
+            </section>
+        </section>
+
+        @* Privilege Information *@
+        <section class="privilege-information panel">
+            <section class="panel-heading flex-row flex-space-between flex-child-center-h">
+                <div class="section-heading">
+                    <i class="glyphicon glyphicon-lock"></i>
+                    <div>
+                        <h3>PRIVILEGE INFORMATION</h3>
+                        <p>Client System Access Permissions</p>
+                    </div>
+                </div>
+
+                @if (isAdmin)
+                {
+                    Html.RenderPartial("~/Views/AppUser/Partial/_ManagePrivilegeModal.cshtml", Model.User);
+                    <button id="manage_privilege_button"
+                            type="button"
+                            class="button btn"
+                            data-toggle="modal"
+                            data-target="#manage_privilege_modal">
+                        <i class="glyphicon glyphicon-pencil"></i>
+                        Manage
+                    </button>
+                }
+            </section>
+
+            <section class="panel-body flex-row flex-wrap">
+                <div class="chip chip-muted">
+                    <i class="glyphicon glyphicon-tower"></i>
+                    @userRoleName
                 </div>
             </section>
-        }
-    </div>
+        </section>
+
+        @* Registration Information *@
+        <section class="registration-information panel">
+            <section class="panel-heading flex-row flex-space-between flex-child-center-h">
+                <div class="section-heading">
+                    <i class="glyphicon glyphicon-user"></i>
+                    <div>
+                        <h3>REGISTRATION INFORMATION</h3>
+                        <p>Creation statistics and expiry logs</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel-body">
+                <section class="registration-grid grid">
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Registration</p>
+                        <h4 class="value">
+                            <i class="glyphicon glyphicon-calendar"></i>
+                            @registrationDate
+                        </h4>
+                    </div>
+
+                    <div class="value-pair">
+                        <p class="label text-uppercase">Expiration</p>
+                        <h4 class="value">
+                            <i class="glyphicon glyphicon-hourglass"></i>
+                            @expiryDate
+                        </h4>
+                    </div>
+                </section>
+            </section>
+        </section>
+
+    </section>
 </section>
+
+@section Scripts {
+    <script>
+        const selectedITId = parseInt("@id", 10);
+        const registrationYear = parseInt("@registrationYear", 10);
+
+        const getBlockedDatesUrl = "@Url.Action("GetBlockedDates", "ITAvailability", new { id = id })";
+
+        $(document).ready(function () {
+            @if (ViewBag.OpenEditModal == true)
+            {
+                <text>
+                    $("#edit_user_information_modal").modal("show");
+                </text>
+            }
+        })
+    </script>
+
+    <script type="module" src="~/Scripts/App/ITAvailability/InitializeHistory.js" defer></script>
+}

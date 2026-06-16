@@ -13,10 +13,28 @@
         return currentEquipmentId !== null && parseInt(equipmentId, 10) === currentEquipmentId;
     }
 
+    function getStatusChipClass(status) {
+        sts = status.toLowerCase();
+        switch (sts) {
+            case "operational":
+                return "chip-info";
+            case "underrepair":
+            case "under repair":
+            case "under_repair":
+                return "chip-danger";
+            case "fordisposal":
+            case "for disposal":
+            case "for_disposal":
+                return "chip-warning";
+            default:
+                return "chip-muted";
+        }
+    }
+
     // Asset Tag / Model
     const assetTagContainer = $(".asset-tag");
     const modelContainer = $(".model");
-    if (assetTagContainer.length === 0 || equipmentModelContainer.length === 0) {
+    if (assetTagContainer.length === 0 || modelContainer.length === 0) {
         console.warn("Asset tag or equipment model container not found");
     } else {
         hub.client.refreshEquipmentAssetTag = function (id, assetTag) {
@@ -33,7 +51,7 @@
     }
 
     // Type
-    const equipmentTypeContainer = $(".equipment-type > .label");
+    const equipmentTypeContainer = $(".equipment-type");
     if (equipmentTypeContainer.length === 0) {
         console.warn("Equipment type container not found");
     } else {
@@ -45,13 +63,19 @@
     }
 
     // Status
-    const equipmentStatusContainer = $(".equipment-status > .label");
+    const equipmentStatusContainer = $(".equipment-status");
     if (equipmentStatusContainer.length === 0) {
         console.warn("Equipment status container not found");
     } else {
         hub.client.refreshEquipmentStatus = function (id, status) {
             if (isCurrentEquipment(id)) {
                 equipmentStatusContainer.text(buildEquipmentLabel(status));
+
+                const parent = equipmentStatusContainer.parent(".chip");
+                if (parent.length !== 0) {
+                    const newClass = getStatusChipClass(status);
+                    parent[0].className = parent[0].className.replace(/chip-\w+\b/gi, newClass);
+                }
             }
         };
     }

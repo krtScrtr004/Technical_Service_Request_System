@@ -1,7 +1,62 @@
 ﻿$(document).ready(function () {
+    let isLoading = false;
+
+    const selectedStatusFilters = new Set();
+    const selectedRequestDateFilters = new Set();
+
     $.fn.dataTable.ext.pager.numbers_length = 5;
 
-    var table = $("#registration_table").DataTable({
+    function bindFilterGroup(className, setName) {
+        $(`.${className} .entries-container`).on("click", ".filter-checkbox-entry", function () {
+            const checkbox = $(this).children("input");
+            if (isLoading || checkbox.length !== 1) {
+                if (checkbox.length === 1) {
+                    console.warn("Request is still ongoing");
+                    checkbox[0].prop("checked", false);
+                }
+                return;
+            }
+
+            isLoading = true;
+
+            try {
+                const val = checkbox.val();
+
+                if (checkbox.is(":checked")) {
+                    setName.add(val);
+                } else {
+                    setName.delete(val);
+                }
+
+                $table.ajax.reload();
+            }
+            finally {
+                isLoading = false;
+            }
+        });
+
+        $(`.${className} .clear-filter-button`).on("click", function () {
+            if (isLoading) {
+                return;
+            }
+
+            isLoading = true;
+
+            try {
+                setName.clear();
+                $table.ajax.reload();
+
+                $(`.${className} .filter-checkbox-entry`).each(function (idx, el) {
+                    $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+                });
+            }
+            finally {
+                isLoading = false;
+            }
+        });
+    }
+
+    var $table = $("#registration_table").DataTable({
         processing: true,
         serverSide: true,
         responsive: {
@@ -16,8 +71,8 @@
             type: 'GET',
             data: function (d) {
                 d.userId = userId,
-                d.statusFilter = $("#status_filter").val(),
-                d.requestDateFilter = $("#request_date_filter").val()
+                    d.statusFilters = [...selectedStatusFilters].join(","),
+                    d.requestDateFilters = [...selectedRequestDateFilters].join(",")
             },
             error: function (xhr, error, thrown) {
                 Swal.fire({
@@ -30,18 +85,19 @@
             }
         },
         columns: [
-              {
+            {
                 data: null,
                 name: "",
                 orderable: false,
                 className: "dtr-control all",
-                render: function(data, type, row) {
+                render: function (data, type, row) {
                     return "";
                 }
             },
             {
                 data: null,
                 name: "LastName",
+                className: "all full-name",
                 render: function (data, type, row) {
                     return row.LastName + ", " + row.FirstName + " " + (row.MiddleName ? row.MiddleName : "");
                 }
@@ -106,7 +162,7 @@
         searching: true
     });
 
-    table.on("draw.dt", function () {
+    $table.on("draw.dt", function () {
         var $rows = $("#registration_table tbody tr");
         var maxH = 0;
 
@@ -118,20 +174,15 @@
         $rows.height(maxH);
     });
 
-    $("#status_filter").on("change", function () {
-        table.ajax.reload();
-    });
-
-    $("#request_date_filter").on("change", function () {
-        table.ajax.reload();
-    });
+    bindFilterGroup("status-filter-group", selectedStatusFilters);
+    bindFilterGroup("request-date-filter-group", selectedRequestDateFilters);
 
     // Setup SignalR connection
     var hub = $.connection.appUserRegistrationHub;
 
     // Listen for new request notifications
     hub.client.refreshAppUserRequestList = function () {
-        table.ajax.reload(null, false); // false keeps current page
+        $table.ajax.reload(null, false); // false keeps current page
     };
 
     // Start the SignalR connection

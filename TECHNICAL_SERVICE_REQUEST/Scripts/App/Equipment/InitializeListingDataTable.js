@@ -1,5 +1,60 @@
 ﻿$(document).ready(function () {
+    let isLoading = false;
+
+    const selectedTypeFilters = new Set();
+    const selectedStatusFilters = new Set();
+
     $.fn.dataTable.ext.pager.numbers_length = 5;
+
+    function bindFilterGroup(className, setName) {
+        $(`.${className} .entries-container`).on("click", ".filter-checkbox-entry", function () {
+            const checkbox = $(this).children("input");
+            if (isLoading || checkbox.length !== 1) {
+                if (checkbox.length === 1) {
+                    console.warn("Request is still ongoing");
+                    checkbox[0].prop("checked", false);
+                }
+                return;
+            }
+
+            isLoading = true;
+
+            try {
+                const val = checkbox.val();
+
+                if (checkbox.is(":checked")) {
+                    setName.add(val);
+                } else {
+                    setName.delete(val);
+                }
+
+                $table.ajax.reload();
+            }
+            finally {
+                isLoading = false;
+            }
+        });
+
+        $(`.${className} .clear-filter-button`).on("click", function () {
+            if (isLoading) {
+                return;
+            }
+
+            isLoading = true;
+
+            try {
+                setName.clear();
+                $table.ajax.reload();
+
+                $(`.${className} .filter-checkbox-entry`).each(function (idx, el) {
+                    $(el).children("input[type=\"checkbox\"]").prop("checked", false);
+                });
+            }
+            finally {
+                isLoading = false;
+            }
+        });
+    }
 
     function buildStatusLabel(status) {
         const normalizedStatus = (status.replaceAll(" ", "_") || "").toString().trim().toUpperCase();
@@ -24,7 +79,7 @@
         return `<span class="label ${labelClass}">${normalizedStatus.replaceAll("_", " ") || "N/A"}</span>`;
     }
 
-    var table = $("#equipment_table").DataTable({
+    var $table = $("#equipment_table").DataTable({
         processing: true,
         serverSide: true,
         responsive: {
@@ -39,8 +94,8 @@
             type: "GET",
             data: function (d) {
                 d.userId = userId,
-                    d.statusFilter = $("#status_filter").val(),
-                    d.typeFilter = $("#type_filter").val()
+                    d.typeFilters = [...selectedTypeFilters].join(","),
+                    d.statusFilters = [...selectedStatusFilters].join(",")
             },
             error: function (xhr, error, thrown) {
                 console.error("Error loading data:", error);
@@ -97,8 +152,9 @@
             }
         ],
         columnDefs: [
-            { responsivePriority: 1, targets: [1, 2] },
-
+            { responsivePriority: 1, targets: [1] },
+            { responsivePriority: 2, targets: [2] },
+            { responsivePriority: 300, targets: [3, 4] }
         ],
         order: [[1, "desc"]], // Sort by date requested descending
         pageLength: 10,
@@ -107,20 +163,15 @@
         searching: true
     });
 
-    $("#status_filter").on("change", function () {
-        table.ajax.reload();
-    });
-
-    $("#type_filter").on("change", function () {
-        table.ajax.reload();
-    });
+    bindFilterGroup("type-filter-group", selectedTypeFilters);
+    bindFilterGroup("status-filter-group", selectedStatusFilters);
 
     // Setup SignalR connection
     var hub = $.connection.equipmentHub;
 
     // Listen for changes
     hub.client.refreshEquipmentList = function () {
-        table.ajax.reload(null, false); // false keeps current page
+        $table.ajax.reload(null, false); // false keeps current page
     };
 
     // Start the SignalR connection

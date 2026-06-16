@@ -1,0 +1,52 @@
+﻿@{ ViewBag.Title = "Manage"; }
+
+@section Styles {
+    <link rel="stylesheet" href="~/Content/App/ITAvailability/Manage.css" type="text/css" />
+}
+
+<section id="schedule_unavailability_history_modal" class="modal fade" role="dialog">
+    <section class="modal-dialog">
+
+        @* Modal content *@
+        <section class="modal-content">
+
+            @* Header *@
+            <section class="modal-header">
+                <button type="button" class="close text-danger" data-dismiss="modal">&times;</button>
+
+                <h4 class="modal-title text-primary">
+                    <i class="glyphicon glyphicon-calendar"></i>
+                    Schedule Unavailability History
+                </h4>
+            </section>
+
+            @* Body *@
+            <section class="modal-body container availability-history-container">
+                <div class="history-selects-container flex-row flex-wrap">
+
+                    <div class="form-group">
+                        <label for="history_year_select">Year:</label>
+                        <select id="history_year_select" class="form-control"></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="history_month_select">Month:</label>
+                        <select id="history_month_select" class="form-control"></select>
+                    </div>
+
+                </div>
+
+                <div id="history_calendar_container"></div>
+            </section>
+
+            @* Footer *@
+            <section class="modal-footer">
+                <div>
+                    <div class="blocked-date-color-code inline-block"></div>
+                    <p class="inline">Marked as unavailable</p>
+                </div>
+            </section>
+        </section>
+
+    </section>
+</section>
